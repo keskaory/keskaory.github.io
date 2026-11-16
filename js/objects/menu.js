@@ -12,7 +12,8 @@ import { drawPlaceholder, hashString } from "../lib/placeholder-art.js";
 import { urls, linkOr } from "../lib/content.js";
 
 const PW = 0.21, PH = 0.30;        // a page, in meters
-const TW = 840, TH = 1200;         // a page's texture, in pixels (same 7:10 ratio)
+const TW = 840, TH = 1200;         // a page's layout, in units (same 7:10 ratio)
+const RES = 1.5;                    // texture pixels per layout unit: sharp enough to read held up close
 const SERIF = '"EB Garamond", Garamond, Georgia, serif';
 const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif';
 const INK = "#1d1a17", SOFT = "#615a50", CARD = "#f3eddf", RED = "#b3261e", SLEEVE = "#d8d3c6";
@@ -25,8 +26,10 @@ const M = 74; // page margin
 const COND = '"Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif';
 function page() {
   const c = document.createElement("canvas");
-  c.width = TW; c.height = TH;
+  c.width = TW * RES; c.height = TH * RES;
   const ctx = c.getContext("2d");
+  ctx.scale(RES, RES); // everything below is laid out in page units
+  ctx.imageSmoothingQuality = "high";
   ctx.fillStyle = SLEEVE;
   ctx.fillRect(0, 0, TW, TH);
   ctx.fillStyle = CARD;
@@ -110,7 +113,17 @@ function image(ctx, preview, seed, x, y, w, h, sample) {
   ctx.drawImage(c, x, y, w, h);
   if (preview && preview.image) {
     const img = new Image();
-    img.onload = () => { ctx.drawImage(img, x, y, w, h); ctx.canvas.dispatchEvent(new Event("redraw")); };
+    img.onload = () => {
+      // the picture at its own proportions, fitted in the box on white (a chart stretched to fit is a different chart)
+      // menuCrop: the share of the picture's width to show here (a wide chart's key panels)
+      const sw = img.naturalWidth * ((preview.menuCrop && preview.menuCrop[1]) || 1) - img.naturalWidth * ((preview.menuCrop && preview.menuCrop[0]) || 0);
+      const sx = img.naturalWidth * ((preview.menuCrop && preview.menuCrop[0]) || 0);
+      const s = Math.min(w / sw, h / img.naturalHeight), iw = sw * s, ih = img.naturalHeight * s;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, w, h);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, 0, sw, img.naturalHeight, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+      ctx.canvas.dispatchEvent(new Event("redraw"));
+    };
     img.src = preview.image;
   }
 }
@@ -198,11 +211,17 @@ function projectPages(p, n, pageNo) {
   folio(lc, pageNo);
   const [r, rc] = page();
   y = 104;
-  const ih = (TW - M * 2) * 0.66;
+  const ih = (TW - M * 2) / Math.max(1, (p.preview && p.preview.aspect) || 1 / 0.66); // the box takes the picture's own shape
   image(rc, p.preview || { format: "chart" }, hashString(p.id), M, y, TW - M * 2, ih, p.sample);
   y = text(rc, p.preview?.caption || "", M, y + ih + 40, TW - M * 2, { size: 24, color: SOFT, maxLines: 2 }) + 26;
-  y = label(rc, "About it", y);
-  text(rc, p.description, M, y, TW - M * 2, { size: 31, lead: 1.46, maxLines: 9 });
+  // the menu gets the short version (a few lines, if the project has them); the full story is a click away
+  if (p.brief && p.brief.length) {
+    y = label(rc, "In short", y);
+    p.brief.forEach(line => { y = text(rc, `–  ${line}`, M, y, TW - M * 2, { size: 30, lead: 1.38, maxLines: 3 }) + 12; });
+  } else {
+    y = label(rc, "About it", y);
+    text(rc, p.description, M, y, TW - M * 2, { size: 31, lead: 1.46, maxLines: 9 });
+  }
   folio(rc, pageNo + 1);
   return [l, r];
 }
@@ -260,6 +279,7 @@ export function buildSpreads(content) {
       ...s, pages: projectPages(p, s.index, s.pageNo),
       actions: [
         p.caseStudy ? { label: "Read the full story", href: urls.project(p.id), page: true } : null,
+        linkOr(p.demo, "") ? { label: "Live dashboard", href: p.demo } : null,
         linkOr(p.github, "") ? { label: "Code on GitHub", href: p.github } : null,
       ].filter(Boolean),
       summary: p.summary,

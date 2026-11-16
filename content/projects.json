@@ -2,23 +2,115 @@
   "_note": "Sample projects for testing the layout. None of this is real work. Replace each entry, or delete it; add more by copying one. 'preview.format' is chart, screenshot or diagram (only used while 'preview.image' is empty). Set 'image' to a path such as images/projects/your-project.png when you have one.",
   "projects": [
     {
+      "id": "oracle",
+      "title": "Oracle: Can a Local AI Beat Polymarket?",
+      "summary": "I tested whether a small AI running on my laptop could out-forecast Polymarket. It couldn't, and I can show exactly why.",
+      "description": "I wanted to know if an AI that reads the news could predict real events better than a prediction market. So I built a pipeline that pulls real Polymarket questions, a news search that only shows the AI headlines from before each forecast, a small model running on my laptop, and a way to score it against the market at the same moment. The short answer is no. The market won pretty clearly, and mixing the AI into the market didn't help either. It's a null result, but I trust it, because I spent most of my time making sure the test couldn't fool me.",
+      "stack": [
+        "Python",
+        "DuckDB",
+        "Ollama (Gemma 3)",
+        "GDELT API",
+        "pydantic",
+        "Streamlit"
+      ],
+      "preview": {
+        "format": "chart",
+        "image": "images/projects/oracle-calibration.png",
+        "caption": "Calibration on the 203 test questions: the market (left) tracks the diagonal, while the AI's forecasts bunch in the middle.",
+        "aspect": 2.0,
+        "menuCrop": [
+          0,
+          0.667
+        ]
+      },
+      "results": [
+        {
+          "value": "2,960",
+          "label": "real Polymarket questions I pulled, cleaned and priced"
+        },
+        {
+          "value": "203",
+          "label": "test questions I only opened once, after locking every choice"
+        },
+        {
+          "value": "$0",
+          "label": "the whole thing ran on free data and my own laptop"
+        }
+      ],
+      "github": "https://github.com/keskaory/oracle",
+      "demo": "https://oracle-mzsbdp3dzb2j48c9pqjfhv.streamlit.app",
+      "caseStudy": {
+        "sections": [
+          {
+            "heading": "Why I did this",
+            "body": "A lot of AI forecasting demos look impressive because the model has quietly seen the answers already, or because it's up against something easy to beat. I wanted a fair fight. Prediction markets felt like the right opponent: real people putting real money on the same questions."
+          },
+          {
+            "heading": "What I built",
+            "body": "First a data pipeline (Python and DuckDB) that pulls closed Polymarket markets, takes a weekly snapshot of each one and prices it at the last real trade. That gave me 2,960 questions. Then a news step that searches GDELT for headlines from before each snapshot, and nothing after. The agent is Gemma 3 running on my laptop through Ollama: it picks the headlines that matter and returns a probability as JSON I validate. On top of that sits the scoring, a Streamlit dashboard where you can read every forecast and the model's reasoning, and a live test. Every Saturday my laptop forecasts 30 open markets and pushes them to GitHub right away, so the timestamp proves the forecast came first."
+          },
+          {
+            "heading": "Keeping it honest",
+            "body": "The easiest way to fool yourself here is leakage, a model that already knows how things turned out. So every question opened after the model's training cutoff. I also just asked the models whether they knew the outcomes. The 12B one said yes on 9% of the new questions and 56% of older ones it could have seen, which is about what you'd hope for. I picked my main setup before looking at the test set, opened the test set once, and compared the AI against a version of the market that got the same statistical tuning, so it couldn't win on a technicality."
+          },
+          {
+            "heading": "What I found",
+            "body": "The market scored 0.216 and the AI scored 0.281 (Brier, lower is better). The AI was worse in 13 of 14 groups I split the questions into. Combining the two moved the score by basically nothing (−0.0005, 95% CI −0.0012 to +0.0002), and a fitted model gave the AI zero weight. The surprise for me was how good the market already is: its prices are almost perfectly calibrated, with a slope of 0.99. The test could have caught a gain of about 0.048 Brier, so a big edge is ruled out. A tiny one isn't."
+          },
+          {
+            "heading": "What I'd try next",
+            "body": "Run a much bigger model on the same test set, to see if the gap is about model size or the task itself. Give the agent full articles instead of headlines. And let the live test run long enough to get a few hundred resolved questions. Honestly, I think the better question is when a model knows something the crowd doesn't, not whether it can beat the crowd."
+          }
+        ]
+      },
+      "brief": [
+        "Only let the AI read news from before each forecast, so it couldn't cheat.",
+        "The market won, 0.216 to 0.281 Brier (lower is better). Adding the AI didn't help.",
+        "It still forecasts 30 live markets every Saturday and posts them to GitHub before they resolve."
+      ]
+    },
+    {
       "id": "sample-bike-demand",
       "sample": true,
       "title": "Bike-Share Demand",
       "summary": "Forecasting hourly rentals at each station.",
       "description": "A sample project description of medium length. It explains the question the project asked, the data it used, and why the answer mattered to someone.",
-      "stack": ["Python", "pandas", "scikit-learn"],
-      "preview": { "format": "chart", "image": null, "caption": "Sample figure: predicted against actual rentals" },
+      "stack": [
+        "Python",
+        "pandas",
+        "scikit-learn"
+      ],
+      "preview": {
+        "format": "chart",
+        "image": null,
+        "caption": "Sample figure: predicted against actual rentals"
+      },
       "results": [
-        { "value": "00%", "label": "Sample metric: error compared with a baseline" },
-        { "value": "0.00", "label": "Sample metric: a model score" }
+        {
+          "value": "00%",
+          "label": "Sample metric: error compared with a baseline"
+        },
+        {
+          "value": "0.00",
+          "label": "Sample metric: a model score"
+        }
       ],
       "github": "",
       "caseStudy": {
         "sections": [
-          { "heading": "The question", "body": "Sample text. What you set out to find, in one or two sentences." },
-          { "heading": "What I did", "body": "Sample text. The steps you took, the data you cleaned, the methods you chose and why." },
-          { "heading": "What I found", "body": "Sample text. The result, what it means, and what you would do next." }
+          {
+            "heading": "The question",
+            "body": "Sample text. What you set out to find, in one or two sentences."
+          },
+          {
+            "heading": "What I did",
+            "body": "Sample text. The steps you took, the data you cleaned, the methods you chose and why."
+          },
+          {
+            "heading": "What I found",
+            "body": "Sample text. The result, what it means, and what you would do next."
+          }
         ]
       }
     },
@@ -28,17 +120,39 @@
       "title": "Restaurant Inspection Results Explorer: Comparing Neighborhoods Over Time",
       "summary": "A long sample title, to check that headings wrap cleanly on the slide, in the panel and on the page.",
       "description": "A deliberately longer sample description. It runs to several sentences so the layout can be tested with real-looking length. A real entry would describe the people who would use the tool, the decisions it supports, how the data was gathered and joined, and the trade-offs made in the design. This paragraph exists only to make sure longer text still reads well everywhere it appears.",
-      "stack": ["SQL", "PostgreSQL", "Python", "Plotly", "Streamlit"],
-      "preview": { "format": "screenshot", "image": null, "caption": "Sample screenshot: the main dashboard view" },
+      "stack": [
+        "SQL",
+        "PostgreSQL",
+        "Python",
+        "Plotly",
+        "Streamlit"
+      ],
+      "preview": {
+        "format": "screenshot",
+        "image": null,
+        "caption": "Sample screenshot: the main dashboard view"
+      },
       "results": [
-        { "value": "0", "label": "Sample metric: something counted" }
+        {
+          "value": "0",
+          "label": "Sample metric: something counted"
+        }
       ],
       "github": "",
       "caseStudy": {
         "sections": [
-          { "heading": "The question", "body": "Sample text." },
-          { "heading": "What I did", "body": "Sample text, a little longer, to check spacing between paragraphs and headings when a section has more to say than the others." },
-          { "heading": "What I found", "body": "Sample text." }
+          {
+            "heading": "The question",
+            "body": "Sample text."
+          },
+          {
+            "heading": "What I did",
+            "body": "Sample text, a little longer, to check spacing between paragraphs and headings when a section has more to say than the others."
+          },
+          {
+            "heading": "What I found",
+            "body": "Sample text."
+          }
         ]
       }
     },
@@ -48,8 +162,14 @@
       "title": "Enrollment Pipeline",
       "summary": "Short.",
       "description": "A short sample description.",
-      "stack": ["SQL"],
-      "preview": { "format": "diagram", "image": null, "caption": "Sample diagram: how the data moves" },
+      "stack": [
+        "SQL"
+      ],
+      "preview": {
+        "format": "diagram",
+        "image": null,
+        "caption": "Sample diagram: how the data moves"
+      },
       "results": [],
       "github": "",
       "caseStudy": null

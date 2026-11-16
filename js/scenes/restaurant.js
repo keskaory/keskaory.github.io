@@ -895,9 +895,15 @@ export function buildRestaurant(scene, content, { reducedMotion = false } = {}) 
 
   // ---- the menu is the one thing to pick up here
   // reading: you, the menu in front of you, the table soft behind it
-  const readShot = portrait => portrait
-    ? { side: "reader", position: V(0.62, 1.08, 0.0), target: V(-0.3, 1.06, 0.0), fov: 62 }
-    : { side: "reader", position: V(0.5, 1.1, 0.0), target: V(-0.3, 1.075, 0.0), fov: 38 };
+  // Close enough to read: the open menu (42 x 30 cm) framed to fill as much of the screen as fits,
+  // whatever its shape, sitting a little high so the reading bar underneath doesn't cover it.
+  const readShot = portrait => {
+    const fov = portrait ? 58 : 38;
+    const k = 2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)), aspect = innerWidth / innerHeight;
+    const d = Math.max(0.3 / (0.8 * k), 0.43 / (0.94 * k * aspect)); // fit the height (80%) and the width (94%)
+    const drop = d * k * (portrait ? 0.1 : 0.07);                     // look a touch below the middle: the menu rides up
+    return { side: "reader", position: V(-0.3 + d, 1.1 - drop * 0.3, 0.0), target: V(-0.3, 1.1 - drop, 0.0), fov };
+  };
   const menuArtifact = {
     id: "magazine", stop: "rest", hits: [menu.hits[0]], object: menu.group, handle: menuHandle,
     caption: "Browse my work",

@@ -19,6 +19,7 @@ if (ready) {
     document.title = `${p.title} · Kaory Gatmaitan`;
     back.href = urls.back(p.id);
     const github = linkOr(p.github, "");
+    const demo = linkOr(p.demo, "");
     page.insertAdjacentHTML("beforeend", `
       <h1>${escapeHTML(p.title)}</h1>
       <p class="meta">${escapeHTML((p.stack || []).join(" · "))}</p>
@@ -28,7 +29,7 @@ if (ready) {
           <p class="lede">${escapeHTML(p.description)}</p>
           ${p.results && p.results.length ? `<h2>Results</h2><dl class="results">${p.results.map(r => `<div><dt>${escapeHTML(r.value)}</dt><dd>${escapeHTML(r.label)}</dd></div>`).join("")}</dl>` : ""}
           ${sections(p.caseStudy) || `<p class="meta">There is no longer write-up for this project yet.</p>`}
-          ${github ? `<p class="links"><a href="${escapeHTML(github)}" target="_blank" rel="noopener">Code on GitHub</a></p>` : ""}
+          ${github || demo ? `<p class="links">${[demo && `<a href="${escapeHTML(demo)}" target="_blank" rel="noopener">Live dashboard</a>`, github && `<a href="${escapeHTML(github)}" target="_blank" rel="noopener">Code on GitHub</a>`].filter(Boolean).join(" · ")}</p>` : ""}
         </div>
         <div class="detail-side" id="side"></div>
       </div>
