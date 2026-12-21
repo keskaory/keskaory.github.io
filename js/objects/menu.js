@@ -240,11 +240,6 @@ function experiencePages(e, n, pageNo) {
   const [r, rc] = page();
   y = head(rc, "Experience", "What I did");
   (e.contributions || []).slice(0, 6).forEach(x => { y = text(rc, x, M, y, TW - M * 2, { size: 30, lead: 1.42, maxLines: 4 }) + 18; });
-  (e.caseStudy?.sections || []).slice(0, 2).forEach(s => {
-    y += 6;
-    y = label(rc, s.heading, y);
-    y = text(rc, s.body, M, y, TW - M * 2, { size: 27, lead: 1.46, maxLines: 5 }) + 12;
-  });
   folio(rc, pageNo + 1);
   return [l, r];
 }
@@ -290,7 +285,7 @@ export function buildSpreads(content) {
     const e = s.entry;
     spreads.push({
       ...s, pages: experiencePages(e, s.index, s.pageNo),
-      actions: e.caseStudy ? [{ label: "Read the full profile", href: urls.experience(e.id), page: true }] : [{ label: "Open the page", href: urls.experience(e.id), page: true }],
+      actions: e.caseStudy ? [{ label: "Read the full story", href: urls.experience(e.id), page: true }] : [{ label: "Open the page", href: urls.experience(e.id), page: true }],
       summary: `${e.role}, ${e.dates}. ${e.summary}`,
       readable: `${e.organization}. ${e.role}, ${e.dates}. ${e.summary} ${(e.contributions || []).join(" ")}`,
     });

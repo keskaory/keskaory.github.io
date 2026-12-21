@@ -19,7 +19,7 @@ if (ready) {
     <p class="meta">${escapeHTML(person.school)}. ${escapeHTML(person.graduation)}.</p>
     ${resume || contact.length ? `<p class="index-actions" id="resume">${[resume && `<a class="primary" href="${escapeHTML(resume)}">Resume (PDF)</a>`, ...contact].filter(Boolean).join("")}</p>` : ""}
 
-    <h2 id="about">Who I am</h2>
+    ${person.line || person.bio.length ? `<h2 id="about">Who I am</h2>` : ""}
     ${person.line ? `<p>${escapeHTML(person.line)}</p>` : ""}
     ${(person.bio || []).map(p => `<p>${escapeHTML(p)}</p>`).join("")}
 

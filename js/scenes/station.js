@@ -247,7 +247,8 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   scene.add(contactShadow(benchX, 0, benchZ - 0.05, 1.9, 0.5, { opacity: 0.7 }));
   scene.add(contactShadow(4.6, 0, -3.72, 1.0, 0.75, { opacity: 0.75 }));
   const letter = new THREE.Group();
-  letter.add(createLetter(person, true));
+  letter.add(createLetter(person, false));
+  letter.visible = person.bio.length > 0; // no letter on the bench until there's a bio to type on it
   scene.add(letter);
   const ticketMat = new THREE.MeshStandardMaterial({ map: ticketTexture(person, !linkOr(links.resume, "")), roughness: 0.85, side: THREE.DoubleSide });
   const ticketMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.055), ticketMat);
@@ -335,7 +336,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
         meta: `${person.school}. ${person.graduation}.`,
         body: person.bio[0],
         actions: [{ label: "More about me", href: "contents.html#about", page: true }],
-        sample: true,
+        sample: false,
       }),
     },
     {
@@ -427,7 +428,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   let flicker = 0;
   const restFocusPoint = V(0.3, 0.8, -3.6);
   return {
-    artifacts,
+    artifacts: artifacts.filter(a => a.object !== letter || letter.visible),
     shots: {
       rest: { position: V(-6.5, 1.55, -1.0), target: V(0.0, 1.15, -1.8), fov: 38 },
       restPortrait: { position: V(-6.4, 1.5, -2.6), target: V(-0.6, 1.0, -0.6), fov: 52 },

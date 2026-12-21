@@ -14,7 +14,12 @@ async function load(name) {
 
 export async function loadAll() {
   const [site, p, e, f, collections] = await Promise.all([load("site"), load("projects"), load("experience"), load("fragrances"), load("collections")]);
-  return { site, projects: p.projects, experience: e.experience, fragrances: f.fragrances, collections };
+  // placeholders stay in the files to copy from, and never reach a visitor
+  const real = items => items.filter(x => !x.sample);
+  site.person.bio = (site.person.bio || []).filter(t => !/^sample\b/i.test(t));
+  // the bottles themselves are real: only their unwritten lines are dropped
+  const fragrances = f.fragrances.map(b => ({ ...b, sample: false, short: /goes here/i.test(b.short) ? "" : b.short }));
+  return { site, projects: real(p.projects), experience: real(e.experience), fragrances, collections };
 }
 
 export const urls = {

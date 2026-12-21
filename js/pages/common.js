@@ -55,7 +55,7 @@ export function figure(preview, id, sample) {
 }
 
 export const sections = cs =>
-  cs && cs.sections ? cs.sections.map(s => `<h2>${escapeHTML(s.heading)}</h2><p>${escapeHTML(s.body)}</p>`).join("") : "";
+  cs && cs.sections ? cs.sections.map(s => `<h2>${escapeHTML(s.heading)}</h2>${s.body ? `<p>${escapeHTML(s.body)}</p>` : ""}${list(s.items)}`).join("") : "";
 
 export const list = items => (items && items.length ? `<ul class="bullets">${items.map(i => `<li>${escapeHTML(i)}</li>`).join("")}</ul>` : "");
 

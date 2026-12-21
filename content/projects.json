@@ -1,5 +1,5 @@
 {
-  "_note": "Sample projects for testing the layout. None of this is real work. Replace each entry, or delete it; add more by copying one. 'preview.format' is chart, screenshot or diagram (only used while 'preview.image' is empty). Set 'image' to a path such as images/projects/your-project.png when you have one.",
+  "_note": "Entries marked \"sample\": true are never shown on the site; they're layouts to copy. 'preview.format' is chart, screenshot or diagram (only used while 'preview.image' is empty). Set 'image' to a path such as images/projects/your-project.png when you have one.",
   "projects": [
     {
       "id": "oracle",
@@ -17,7 +17,7 @@
       "preview": {
         "format": "chart",
         "image": "images/projects/oracle-calibration.png",
-        "caption": "Calibration on the 203 test questions: the market (left) tracks the diagonal, while the AI's forecasts bunch in the middle.",
+        "caption": "The market (left) roughly follows the diagonal; the AI doesn't. The market's last point is a single question.",
         "aspect": 2.0,
         "menuCrop": [
           0,
@@ -48,7 +48,7 @@
           },
           {
             "heading": "What I built",
-            "body": "First a data pipeline (Python and DuckDB) that pulls closed Polymarket markets, takes a weekly snapshot of each one and prices it at the last real trade. That gave me 2,960 questions. Then a news step that searches GDELT for headlines from before each snapshot, and nothing after. The agent is Gemma 3 running on my laptop through Ollama: it picks the headlines that matter and returns a probability as JSON I validate. On top of that sits the scoring, a Streamlit dashboard where you can read every forecast and the model's reasoning, and a live test. Every Saturday my laptop forecasts 30 open markets and pushes them to GitHub right away, so the timestamp proves the forecast came first."
+            "body": "First a data pipeline (Python and DuckDB) that pulls closed Polymarket markets, takes a weekly snapshot of each one and prices it at the last real trade. That gave me 2,960 questions. Then a news step that searches GDELT for headlines from before each snapshot, and nothing after. The agent is Gemma 3 running on my laptop through Ollama: it picks the headlines that matter and returns a probability as JSON I validate. On top of that sits the scoring, a Streamlit dashboard where you can read every forecast and the model's reasoning, and a live test. On November 15, 2026 my laptop forecast 30 open markets and pushed them to GitHub right away, so the timestamp proves the forecasts came first."
           },
           {
             "heading": "Keeping it honest",
@@ -67,7 +67,7 @@
       "brief": [
         "Only let the AI read news from before each forecast, so it couldn't cheat.",
         "The market won, 0.216 to 0.281 Brier (lower is better). Adding the AI didn't help.",
-        "It still forecasts 30 live markets every Saturday and posts them to GitHub before they resolve."
+        "I also started a live test: 30 open markets, forecast and posted to GitHub before any of them resolved."
       ]
     },
     {
