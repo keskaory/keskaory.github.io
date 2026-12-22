@@ -84,21 +84,7 @@ button { font: inherit; color: inherit; }
   .fade { transition-duration: 0.3s; }
 }
 
-/* fragrance page */
 .page-inner.wide { max-width: 1080px; }
-.fragrance-body { display: grid; grid-template-columns: minmax(0, 62ch) minmax(220px, 340px); gap: 72px; align-items: start; }
-.fragrance-text h2:first-child { margin-top: 0; }
-.photo-slot { margin: 6px 0 0; position: sticky; top: 40px; }
-@media (max-width: 860px) {
-  .fragrance-body { grid-template-columns: 1fr; gap: 40px; }
-  .photo-slot { position: static; order: -1; max-width: 320px; }
-}
-.photo-frame {
-  aspect-ratio: 4 / 5; max-width: 420px;
-  display: grid; place-items: center; text-align: center; padding: 24px;
-  background: var(--night-2); border: 1px solid var(--line);
-  color: var(--paper-dim); font-style: italic;
-}
 .sibling-nav {
   display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap;
   margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--line);
@@ -151,3 +137,7 @@ body:not(.scene-page) .site-header { position: absolute; }
 .index-actions a { padding: 9px 16px; border: 1px solid rgb(233 226 211 / 0.3); border-radius: 2px; text-decoration: none; color: var(--paper); }
 .index-actions a:hover, .index-actions a:focus-visible { border-color: var(--paper); }
 .index-actions a.primary { background: var(--paper); border-color: var(--paper); color: #0b0c0b; }
+
+/* the Polaroids, on the plain list page */
+.index-photos { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; }
+.index-photos img { display: block; width: 100%; height: auto; background: #f1ede2; padding: 6% 6% 18%; box-sizing: border-box; }

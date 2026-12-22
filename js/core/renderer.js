@@ -20,8 +20,8 @@ export function pickQuality() {
 
 // How sharp to render: the screen's own density, but within a budget of pixels, so a large
 // retina window doesn't cost three times what a laptop screen does. The scene is soft and
-// grainy by design; past about 2.4 million pixels nobody can see the difference.
-const BUDGET = { high: 2.4e6, low: 1.3e6 };
+// grainy by design; past about 1.7 million pixels nobody can see the difference.
+const BUDGET = { high: 1.58e6, low: 1.1e6 };
 export function pixelRatioFor(quality, scale = 1) {
   const maxDpr = quality === "high" ? 1.75 : 1.25;
   const fit = Math.sqrt(BUDGET[quality] / Math.max(1, innerWidth * innerHeight));

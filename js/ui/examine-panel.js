@@ -20,7 +20,10 @@ export function createExaminePanel(el, { onPage, onBack, onInternal }) {
   const setText = (node, text) => { node.textContent = text || ""; node.hidden = !text; };
 
   return {
-    open(model) {
+    // with no title there's nothing to read: only the way back, small and out of the way
+    open(model = {}) {
+      el.classList.toggle("wordless", !model.title);
+      back.textContent = model.title ? "Put it back" : "Back";
       setText(title, model.title);
       setText(meta, model.meta);
       setText(body, model.body);

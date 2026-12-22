@@ -5,17 +5,45 @@
 import * as THREE from "three";
 import { cityTexture } from "./textures.js";
 
+// someone walking home under an umbrella, eight drawings to a stride, as a flat shape
+let walkSheet = null;
+function walkers() {
+  if (walkSheet) return walkSheet;
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 256;
+  const x = c.getContext("2d");
+  x.lineCap = "round"; x.lineJoin = "round";
+  for (let f = 0; f < 8; f++) {
+    const p = (f / 8) * Math.PI * 2, cx = f * 128 + 62, bob = Math.abs(Math.cos(p)) * 4;
+    x.save(); x.beginPath(); x.rect(f * 128, 0, 128, 256); x.clip();
+    [[0, "#1a1746"], [Math.PI, "#262257"]].reverse().forEach(([o, col]) => { // legs: hip, knee, foot
+      const a = Math.sin(p + o) * 0.5, k = Math.max(0, Math.cos(p + o)) * 0.75, hy = 168 + bob;
+      const kx = cx + Math.sin(a) * 38, ky = hy + Math.cos(a) * 38, fx = kx + Math.sin(a - k) * 40, fy = Math.min(248, ky + Math.cos(a - k) * 40);
+      x.strokeStyle = col; x.lineWidth = 15; x.beginPath(); x.moveTo(cx, hy); x.lineTo(kx, ky); x.lineTo(fx, fy); x.stroke(); x.lineWidth = 9; x.beginPath(); x.moveTo(fx, fy); x.lineTo(fx + 11, fy); x.stroke();
+    });
+    x.fillStyle = "#221d50"; x.beginPath(); x.moveTo(cx - 15, 104 + bob); x.quadraticCurveTo(cx - 25, 160, cx - 25 - Math.sin(p) * 4, 200 + bob); x.lineTo(cx + 22, 198 + bob); x.quadraticCurveTo(cx + 22, 150, cx + 14, 104 + bob); x.fill();
+    x.beginPath(); x.arc(cx + 3, 88 + bob, 13, 0, 7); x.fill();
+    x.strokeStyle = "#221d50"; x.lineWidth = 9; x.beginPath(); x.moveTo(cx + 4, 116 + bob); x.lineTo(cx + 21, 132 + bob); x.lineTo(cx + 19, 108 + bob); x.stroke();
+    x.lineWidth = 3; x.beginPath(); x.moveTo(cx + 19, 112 + bob); x.lineTo(cx + 14, 40 + bob); x.stroke();
+    x.fillStyle = "#fff"; x.beginPath(); x.moveTo(cx - 46, 72 + bob); x.quadraticCurveTo(cx - 34, 24 + bob, cx + 13, 21 + bob); x.quadraticCurveTo(cx + 58, 24 + bob, cx + 62, 66 + bob); x.quadraticCurveTo(cx + 46, 58 + bob, cx + 34, 66 + bob); x.quadraticCurveTo(cx + 14, 56 + bob, cx - 6, 68 + bob); x.quadraticCurveTo(cx - 26, 60 + bob, cx - 46, 72 + bob); x.fill();
+    x.restore();
+  }
+  walkSheet = new THREE.CanvasTexture(c);
+  walkSheet.colorSpace = THREE.SRGBColorSpace;
+  return walkSheet;
+}
+
 // cityRepeat: how many times the city repeats across the pane (a long strip of windows wants several)
 // reflect: how strongly the lit room in front of the glass shows in it (a night train's windows):
 // the ceiling's light fittings as lines that move with your eye, and a dim haze of the room.
 // tubes: the fittings' height and their distances in front of the glass.
-export function rainWindow(width, height, { brightness = 0.9, depth = 0.22, fog = 0.35, tint = [1, 1, 1], city = null, cityRepeat = 1, reflect = 0, tubes = { y: 2.227, d: [0.82, 1.94] } } = {}) {
+export function rainWindow(width, height, { brightness = 0.9, depth = 0.22, fog = 0.35, tint = [1, 1, 1], city = null, people = 0, cityRepeat = 1, reflect = 0, tubes = { y: 2.227, d: [0.82, 1.94] } } = {}) {
   const cityTex = city || cityTexture();
   if (cityRepeat !== 1) cityTex.wrapS = THREE.MirroredRepeatWrapping;
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       tCity: { value: cityTex },
       cityRepeat: { value: cityRepeat },
+      people: { value: people }, tWalk: { value: people ? walkers() : null },
       scroll: { value: 0 },   // the city sliding past, when the window is moving
       lamp: { value: new THREE.Vector2(0, 0) }, // a lamp going by outside: where across the pane (0..1), how bright
       smear: { value: 0 },    // motion blur along the pane, in city-texture widths, while moving
@@ -42,7 +70,8 @@ export function rainWindow(width, height, { brightness = 0.9, depth = 0.22, fog 
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform sampler2D tCity;
+      uniform sampler2D tCity, tWalk;
+      uniform float people;
       uniform float time, brightness, depth, fogAmt, aspect, cityRepeat, scroll;
       uniform vec2 lamp, tubeD;
       uniform float smear, reflectAmt, tubeY;
@@ -76,6 +105,26 @@ export function rainWindow(width, height, { brightness = 0.9, depth = 0.22, fog 
         float m = smoothstep(1.0, 0.8, length(d));
         return vec3(d * m, m);
       }
+      // the street, and whoever is crossing in front of it
+      vec3 outside(vec2 uv) {
+        vec3 c = texture2D(tCity, uv).rgb;
+        if (people > 0.5) for (int i = 0; i < 3; i++) {
+          float k = float(i), dir = i == 1 ? -1.0 : 1.0;
+          float beat = floor(time * 9.0) / 9.0;                       // drawn, not interpolated
+          float x = fract(beat * (0.028 + k * 0.007) * 0.55 + k * 0.37 + 0.12) * 1.9 - 0.45;
+          if (dir < 0.0) x = 1.0 - x;
+          float h = 0.165 + k * 0.012;
+          vec2 q = vec2((uv.x - x) * dir / (h * 0.5 * 0.667) + 0.5, (uv.y - (0.2 - k * 0.008)) / h);
+          if (q.x > 0.01 && q.x < 0.99 && q.y > 0.0 && q.y < 1.0) {
+            float f = mod(floor(time * 9.0) + k * 3.0, 8.0);
+            vec4 s = texture2D(tWalk, vec2((q.x + f) / 8.0, q.y));
+            vec3 brolly = i == 0 ? vec3(0.75, 0.10, 0.07) : i == 1 ? vec3(0.12, 0.35, 0.42) : vec3(0.8, 0.48, 0.12);
+            vec3 body = s.r > 0.6 ? brolly : s.rgb;
+            c = mix(c, body, s.a);
+          }
+        }
+        return c;
+      }
       void main() {
         vec3 view = normalize(cameraPosition - vWorld);
         // parallax in the pane's own plane
@@ -101,7 +150,7 @@ export function rainWindow(width, height, { brightness = 0.9, depth = 0.22, fog 
           }
           col /= 9.0; inDrop *= 1.15 / 9.0;
         } else {
-          col = texture2D(tCity, cuv - lens).rgb;
+          col = outside(cuv - lens);
           inDrop = texture2D(tCity, cuv - lens * 3.0).rgb * 1.15;
         }
         col = mix(col, inDrop, mask * 0.6);

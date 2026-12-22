@@ -14,10 +14,9 @@ function shadowTexture(round) {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const ctx = c.getContext("2d");
-  ctx.filter = "blur(14px)";
-  ctx.fillStyle = "rgba(0,0,0,1)";
-  if (round) { ctx.beginPath(); ctx.ellipse(64, 64, 36, 36, 0, 0, Math.PI * 2); ctx.fill(); }
-  else ctx.fillRect(26, 26, 76, 76);
+  ctx.shadowColor = "#000"; ctx.shadowBlur = 28; ctx.shadowOffsetX = 500; // only the blurred shadow lands on the canvas (Safari has no canvas filters)
+  if (round) { ctx.beginPath(); ctx.ellipse(-436, 64, 36, 36, 0, 0, Math.PI * 2); ctx.fill(); }
+  else ctx.fillRect(-474, 26, 76, 76);
   cache[key] = new THREE.CanvasTexture(c);
   return cache[key];
 }

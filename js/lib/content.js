@@ -18,14 +18,12 @@ export async function loadAll() {
   const real = items => items.filter(x => !x.sample);
   site.person.bio = (site.person.bio || []).filter(t => !/^sample\b/i.test(t));
   // the bottles themselves are real: only their unwritten lines are dropped
-  const fragrances = f.fragrances.map(b => ({ ...b, sample: false, short: /goes here/i.test(b.short) ? "" : b.short }));
-  return { site, projects: real(p.projects), experience: real(e.experience), fragrances, collections };
+  return { site, projects: real(p.projects), experience: real(e.experience), fragrances: f.fragrances, collections };
 }
 
 export const urls = {
   project: id => `project.html?id=${encodeURIComponent(id)}`,
   experience: id => `experience.html?id=${encodeURIComponent(id)}`,
-  fragrance: id => `fragrance.html?id=${encodeURIComponent(id)}`,
   back: id => `index.html?from=${encodeURIComponent(id)}`,
 };
 

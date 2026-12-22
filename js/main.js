@@ -5,11 +5,13 @@
 // Every scene returns { artifacts, shots, restFocus(shot), lights, update(), portal(portrait) }
 // (portal: the window scene changes pass through), and may add enter(), reset(), exitCue()
 // and board() (the station: leaving by train)
-// and every artifact has { id, stop, hit or hits, focus, caption, panel(),
+// and every artifact has { id, stop, hit or hits, focus, caption, panel() (left out, and `wordless` set, for things only there to be looked at),
 // page, examine(portrait), leave(), drag?(dx), release?() }.
 import * as THREE from "three";
+import "./core/soft-light.js"; // how every material takes light: before anything is built
 import { webglAvailable, pickQuality, createRenderer, startLoop, pixelRatioFor } from "./core/renderer.js";
 import { createPost } from "./core/post.js";
+import { scansReady } from "./objects/scans.js";
 import { createEnvironment } from "./core/environment.js";
 import { CameraRig } from "./core/camera-rig.js";
 import { Interaction } from "./core/interaction.js";
@@ -99,7 +101,7 @@ async function main() {
     scene.environment = environment;
     scene.environmentIntensity = 0.5;
     const api = SCENES[name](scene, content, { reducedMotion: reduced });
-    if (quality === "low") scene.traverse(o => { if (o.isLight && o.shadow) o.shadow.mapSize.set(1024, 1024); });
+    if (quality === "low") scene.traverse(o => { if (o.isLight && o.shadow?.autoUpdate) o.shadow.mapSize.set(1024, 1024); });
     // prepare every material now, so nothing appears late the first time it comes into view
     if (compile) compileFor(scene, false);
     built[name] = { scene, api };
@@ -119,7 +121,7 @@ async function main() {
   content.experience.forEach(e => (homeStop[e.id] = stopIndex("experience")));
   homeStop.magazine = stopIndex("restaurant");
   content.fragrances.forEach(f => (homeStop[f.id] = stopIndex("apartment")));
-  ["apt-books", "apt-laptop", "apt-crt", "apt-jewelry", "apt-photos", "apt-volleyball", "apt-rail"].forEach(id => (homeStop[id] = stopIndex("apartment")));
+  ["apt-books", "apt-laptop", "apt-crt", "apt-jewelry", "apt-photos", "apt-volleyball", "apt-rail", ...(content.collections?.posters?.items || []).map(p => `apt-poster-${p.id}`)].forEach(id => (homeStop[id] = stopIndex("apartment")));
   ["station-letter", "station-ticket", "station-map", "station-train"].forEach(id => (homeStop[id] = stopIndex("station")));
 
   let current = 0;
@@ -171,7 +173,7 @@ async function main() {
     hover: id => {
       hovered = id ? findArtifact(id) : null;
       if (mode !== "rest") return;
-      if (hovered) caption.show(hovered.caption);
+      if (hovered && !hovered.wordless) caption.show(hovered.caption);
       else caption.hide();
     },
     pointer: (x, y) => rig.setPointer(x, y),
@@ -180,6 +182,7 @@ async function main() {
       const a = findArtifact(id);
       if (mode === "rest" || (mode === "examine" && a !== selected)) examine(a);
     },
+    wordless: id => !!findArtifact(id)?.wordless,
     empty: () => putBack(),
     drag: dx => { if (mode === "examine" && selected && selected.drag) selected.drag(dx); },
   });
@@ -210,7 +213,7 @@ async function main() {
       if (mode !== "rest" || hovered || document.body.classList.contains("subtitling")) { maybeHint(); return; } // still arriving, or a subtitle is up: try again shortly
       hinted = true;
       try { localStorage.setItem("hint-seen", "1"); } catch {}
-      caption.show(matchMedia("(hover: none)").matches ? "Tap things to look closer." : "Hover over things; click to pick them up.", { hold: 5200 });
+      caption.show(matchMedia("(hover: none)").matches ? "Tap things to look closer." : "Click things to look closer.", { hold: 5200 });
     }, 2600);
   }
 
@@ -235,7 +238,7 @@ async function main() {
       const link = document.createElement("a");
       link.href = `#${a.id}`;
       link.textContent = a.caption;
-      link.addEventListener("focus", () => { if (mode === "rest") { hovered = a; caption.show(a.caption); } });
+      link.addEventListener("focus", () => { if (mode === "rest") { hovered = a; if (!a.wordless) caption.show(a.caption); } });
       link.addEventListener("blur", () => { if (mode === "rest" && hovered === a) { hovered = null; caption.hide(); } });
       link.addEventListener("click", e => {
         e.preventDefault();
@@ -251,6 +254,7 @@ async function main() {
   function activate(name, opts) {
     active = sceneFor(name);
     post.setScene(active.scene);
+    post.setLook(active.api.look);
     // a scene can set itself going as you arrive (the train pulling in), or be found already
     // settled when you come in through its window
     if (entered !== active) { entered = active; active.api.enter?.(opts); }
@@ -566,9 +570,9 @@ async function main() {
     $("#examine").dataset.side = shot.side || "right";
     document.body.classList.add("examining");
     history.replaceState(null, "", `#${a.id}`);
-    if (instant) { rig.set(shot); panel.open(a.panel()); return; }
+    if (instant) { rig.set(shot); panel.open(a.panel?.()); return; }
     rig.go(shot, PACE.examine);
-    setTimeout(() => { if (selected === a && mode === "examine") panel.open(a.panel()); }, reduced ? 0 : 900);
+    setTimeout(() => { if (selected === a && mode === "examine") panel.open(a.panel?.()); }, reduced ? 0 : 900);
   }
 
   // move: false leaves the camera where it is (something else is about to move it)
@@ -680,7 +684,7 @@ async function main() {
   } else if (from && homeStop[from] !== undefined) {
     goTo(homeStop[from], { instant: true });
     const a = findArtifact(from);
-    if (a) { hovered = a; caption.show(a.caption, { hold: 3000 }); setTimeout(() => { if (hovered === a && mode === "rest") hovered = null; }, 3000); }
+    if (a) { hovered = a; if (!a.wordless) caption.show(a.caption, { hold: 3000 }); setTimeout(() => { if (hovered === a && mode === "rest") hovered = null; }, 3000); }
     history.replaceState(null, "", `#${stops[current].id}`);
   } else {
     route(location.hash, true);
@@ -742,6 +746,7 @@ async function main() {
   async function settleIn(name) {
     const b = sceneFor(name);
     const stop = stops.find(s => s.scene === name);
+    await scansReady();
     await uploadTextures(b);
     const shots = [shotFor(b.api, stop), b.api.portal?.(portrait())?.shot].filter(Boolean);
     for (const shot of shots) { await idle(); warm(b, shot); }
@@ -751,7 +756,7 @@ async function main() {
     }
   }
   // give the compiles up to a few seconds behind the fade; whatever isn't done carries on in the background
-  await Promise.race([compileAll(), new Promise(r => setTimeout(r, 3500))]);
+  await Promise.race([Promise.all([compileAll(), stops[current].scene === "apartment" && scansReady()]), new Promise(r => setTimeout(r, 3500))]);
   warm(active, shotFor(active.api, stops[current])); // the first place's textures and shadows, still behind the fade
   setTimeout(async () => { for (const name of sceneNames) await settleIn(name); }, built[stops[0].scene] === active && !reduced ? 9000 : 1500);
 
@@ -783,7 +788,7 @@ async function main() {
     // blur strength per meter off focus; scenes measured in meters (the station) want much less
     const dof = active.api.dof || { rest: 0.018, examine: 0.05 };
     // travelling between places the frame stays sharp: continuity comes from what's in it, not blur
-    const wantAperture = mode === "examine" ? dof.examine : mode === "moving" ? 0 : dof.rest;
+    const wantAperture = mode === "examine" ? selected?.aperture ?? dof.examine : mode === "moving" ? 0 : dof.rest;
     aperture += (wantAperture - aperture) * Math.min(1, dt * 2);
     post.setFocus(focusDist, aperture);
 
@@ -792,7 +797,11 @@ async function main() {
     if (lights.attention) {
       const lit = mode === "rest" && hovered ? 1 : mode === "examine" ? 0.6 : 0;
       attention += (lit - attention) * Math.min(1, dt * 2.2);
-      lights.attention.intensity = attention * 0.5;
+      const own = mode === "examine" && selected?.light; // some things bring their own angle of light
+      if (own && lights.attention.userData.own !== own) { lights.attention.userData.home ||= [lights.attention.position.clone(), lights.attention.angle]; lights.attention.position.copy(own.from); lights.attention.angle = own.angle; attention = 0; }
+      if (!own && lights.attention.userData.own) { const [at, angle] = lights.attention.userData.home; lights.attention.position.copy(at); lights.attention.angle = angle; attention = 0; }
+      lights.attention.userData.own = own || null;
+      lights.attention.intensity = attention * (own ? own.power / 0.6 : 0.5);
       if (subject) lights.attention.target.position.lerp(subject.focus, Math.min(1, dt * 4));
     }
 

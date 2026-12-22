@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { seeded } from "./textures.js";
 import { rainWindow } from "./rain-window.js";
-import { neonCity } from "./station-textures.js";
+import { nightView } from "./views.js";
 import { roughnessMap } from "./surface.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -471,7 +471,7 @@ function interior(seed, lineStrip, brightness, rainOpts, detail = true) {
   });
 
   // ---- the far glass: rain, the night beyond, the carriage reflected in it
-  const rain = rainWindow(CAR - 0.2, 1.3, { brightness: 1.0, depth: 0.5, fog: 0.4, city: neonCity({ blur: 14, signs: 30 }), cityRepeat: 8, ...rainOpts });
+  const rain = rainWindow(CAR - 0.2, 1.3, { brightness: 1.0, depth: 0.5, fog: 0.4, city: nightView("passing", { blur: 1.5 }), cityRepeat: 5, ...rainOpts });
   rain.position.set(0, 1.38, iw / 2 + 0.02);
   rain.rotation.y = Math.PI;
   g.add(rain);

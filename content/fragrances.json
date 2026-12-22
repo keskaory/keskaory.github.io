@@ -1,5 +1,5 @@
 {
-  "_note": "Your three Le Labo bottles. Names, sizes and where they came from are yours; the scent notes, memory and wear are still placeholders. 'tint' is the liquid's colour. 'label' is what the typed label says.",
+  "_note": "The three Le Labo bottles on the nightstand, only for show. 'tint' is the liquid's colour; 'label' is what the typed label says.",
   "fragrances": [
     {
       "id": "fragrance-01",
@@ -27,13 +27,7 @@
       },
       "size": 100,
       "tint": "#eef0ea",
-      "fill": 0.85,
-      "short": "One line about this scent goes here.",
-      "notes": "Placeholder: what you smell first, and what stays.",
-      "memory": "Placeholder: a place, a person, or a season it brings back.",
-      "wear": "Placeholder: when you reach for it.",
-      "acquired": "Kansai Airport.",
-      "sample": true
+      "fill": 0.85
     },
     {
       "id": "fragrance-02",
@@ -57,13 +51,7 @@
       },
       "size": 50,
       "tint": "#f1f1ec",
-      "fill": 0.8,
-      "short": "One line about this scent goes here.",
-      "notes": "Placeholder: what you smell first, and what stays.",
-      "memory": "Placeholder: a place, a person, or a season it brings back.",
-      "wear": "Placeholder: when you reach for it.",
-      "acquired": "New York, a gift from my girlfriend.",
-      "sample": true
+      "fill": 0.8
     },
     {
       "id": "fragrance-03",
@@ -87,13 +75,7 @@
       },
       "size": 50,
       "tint": "#dfe3b8",
-      "fill": 0.82,
-      "short": "One line about this scent goes here.",
-      "notes": "Placeholder: what you smell first, and what stays.",
-      "memory": "Placeholder: a place, a person, or a season it brings back.",
-      "wear": "Placeholder: when you reach for it.",
-      "acquired": "Osaka.",
-      "sample": true
+      "fill": 0.82
     }
   ]
 }

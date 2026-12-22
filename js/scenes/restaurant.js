@@ -15,7 +15,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { rainWindow } from "../objects/rain-window.js";
 import { windowShot } from "../core/portal.js";
 import { buildStreet } from "./street.js";
-import { concrete, neonCity } from "../objects/station-textures.js";
+import { concrete } from "../objects/station-textures.js";
+import { nightView } from "../objects/views.js";
 import { createMenu } from "../objects/menu.js";
 import { makeHandle, pose } from "../core/handling.js";
 import { seeded } from "../objects/textures.js";
@@ -150,16 +151,6 @@ function tufted() {
   }
   return tex(c, [1, 1]);
 }
-function steamTexture() {
-  const [c, ctx] = cv(128, 256);
-  const g = ctx.createRadialGradient(64, 150, 0, 64, 150, 90);
-  g.addColorStop(0, "rgba(255,255,255,0.5)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 256);
-  return new THREE.CanvasTexture(c);
-}
-
 function box(w, h, d, mat, x, y, z, cast = true) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
@@ -596,7 +587,7 @@ export function buildRestaurant(scene, content, { reducedMotion = false } = {}) 
 
   // ---- room: window wall, tiled side wall painted jade above, floor, ceiling
   const tiles = new THREE.MeshStandardMaterial({ map: wallTiles(), roughness: 0.3 });
-  const dark = new THREE.MeshStandardMaterial({ map: concrete("#2c2a27", 413), roughness: 0.9 });
+  const dark = new THREE.MeshStandardMaterial({ map: concrete("#4a3a3c", 413), roughness: 0.9 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({ color: "#2e2823", roughness: 0.5, roughnessMap: roughnessMap(431, { wear: 0.9, repeat: [3, 3] }) }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -609,7 +600,7 @@ export function buildRestaurant(scene, content, { reducedMotion = false } = {}) 
   scene.add(box(0.05, 0.05, 1.85, frame, -1.0, 0.9, 0, false));
   scene.add(box(0.05, 0.05, 1.85, frame, -1.0, 2.1, 0, false));
   // at night the glass gives back a dim reflection of the lit room
-  const pane = rainWindow(1.8, 1.2, { brightness: 1.1, depth: 0.35, fog: 0.45, city: neonCity({ blur: 16, signs: 22 }), reflect: 0.55, tubes: { y: 9, d: [1, 2] } });
+  const pane = rainWindow(1.8, 1.2, { brightness: 0.62, depth: 0.35, fog: 0.1, people: 1, city: nightView("street", { blur: 2 }), reflect: 0.55, tubes: { y: 9, d: [1, 2] } });
   pane.position.set(-1.02, 1.5, 0);
   pane.rotation.y = Math.PI / 2;
   scene.add(pane);
@@ -782,12 +773,32 @@ export function buildRestaurant(scene, content, { reducedMotion = false } = {}) 
   blot(-0.95, 0.12, 0.12, 0.3, 0.7);  // napkins and chopstick cup
 
   // steam lifting off the bowl
-  const steamTex = steamTexture();
-  const steam = [0, 1, 2, 3].map(i => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.32), new THREE.MeshBasicMaterial({ map: steamTex, transparent: true, opacity: 0, depthWrite: false }));
-    scene.add(m);
-    return { m, phase: i / 4 };
-  });
+  // drawn as steam is in animation: two flat tones in curling ribbons, redrawn twelve times a second
+  const steam = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.5), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { time: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `
+      uniform float time; varying vec2 vUv;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main() {
+        vec2 p = vUv; float y = p.y, a = 0.0;
+        for (int i = 0; i < 3; i++) {
+          float k = float(i);
+          float path = 0.5 + (k - 1.0) * 0.17 + (n(vec2(k * 7.0, y * 2.6 - time * 0.55)) - 0.5) * (0.12 + y * 0.62);
+          float w = (0.018 + 0.075 * y) * (0.45 + 0.9 * n(vec2(k * 3.0 + 9.0, y * 4.0 - time * 0.8)));
+          float d = abs(p.x - path) / w;
+          a += smoothstep(1.0, 0.78, d) * 0.32 + smoothstep(0.52, 0.36, d) * 0.3;
+        }
+        a *= smoothstep(0.0, 0.1, y) * smoothstep(1.0, 0.45, y);
+        gl_FragColor = vec4(vec3(1.0, 0.93, 0.84), min(a, 0.75) * 0.62);
+      }`,
+  }));
+  steam.position.set(-0.6, TABLE_Y + 0.305, 0.02);
+  steam.lookAt(0.62, TABLE_Y + 0.33, 0.44);
+  scene.add(steam);
 
   // ---- the menu, lying closed at the near end of the table, away from the food
   const menu = createMenu(content);
@@ -877,7 +888,7 @@ export function buildRestaurant(scene, content, { reducedMotion = false } = {}) 
   street.target.position.set(0, 0.8, -0.4);
   scene.add(street, street.target);
   // a red sign and a green one somewhere up the street, spilling in
-  const neonRed = new THREE.SpotLight("#ff3a2a", 9, 6, 0.5, 0.9, 1.3);
+  const neonRed = new THREE.SpotLight("#ff4a4a", 4, 6, 0.5, 0.9, 1.3);
   neonRed.position.set(-2.6, 2.6, -1.2);
   neonRed.target.position.set(-0.8, 0.9, 0.1);
   const neonGreen = new THREE.SpotLight("#38e08f", 4, 6, 0.45, 0.9, 1.3);
@@ -888,7 +899,7 @@ export function buildRestaurant(scene, content, { reducedMotion = false } = {}) 
   car.position.set(-3.5, 1.2, -3);
   car.target.position.set(0.5, 1.2, -1.2);
   scene.add(car, car.target);
-  scene.add(new THREE.HemisphereLight("#3a3128", "#0c0a08", 0.38));
+  scene.add(new THREE.HemisphereLight("#5a55c8", "#7a3050", 1.25));
   const attention = new THREE.SpotLight("#ffe7cc", 0, 3, 0.2, 1, 2);
   attention.position.set(0.3, 1.6, 0.5);
   scene.add(attention, attention.target);
@@ -937,9 +948,13 @@ export function buildRestaurant(scene, content, { reducedMotion = false } = {}) 
     // seen from outside, across the street: the shot that establishes the place
     // seen from across the street, arriving or leaving: a car goes by. Once inside, the same
     // car's light carries on across the window
-    exterior: { shot: outside.shot, setLit: outside.setLit, cue: kind => (kind === "inside" ? (carT = reducedMotion ? carT : 1.0) : outside.passCar()) },
+    exterior: { shot: outside.shot, setLit(on) { // from across the road the room glows
+      outside.setLit(on);
+      room.color.set(on ? "#ffc47a" : "#d4efe3"); room.intensity = on ? 9 : 1.6;
+      neonGreen.intensity = on ? 0 : 4;
+    }, cue: kind => (kind === "inside" ? (carT = reducedMotion ? carT : 1.0) : outside.passCar()) },
     restFocus: () => restFocusPoint,
-    dof: { rest: 0.012, examine: 0.022 },
+    dof: { rest: 0.0, examine: 0.022 },
     lights: { attention },
     update(t, dt, held, hovered) {
       outside.update(t, dt);
@@ -954,13 +969,8 @@ export function buildRestaurant(scene, content, { reducedMotion = false } = {}) 
       menuArtifact.focus.setFromMatrixPosition(menu.group.matrixWorld);
       menu.update(dt);
       pane.userData.tick(reducedMotion ? 0 : t);
-      steam.forEach(s => {
-        const k = (t * 0.18 + s.phase) % 1;
-        s.m.position.set(-0.58 + Math.sin(k * 6 + s.phase * 9) * 0.02, TABLE_Y + 0.13 + k * 0.32, 0.04);
-        s.m.material.opacity = reducedMotion ? 0.05 : Math.sin(k * Math.PI) * 0.1;
-        s.m.scale.setScalar(0.7 + k * 0.8);
-        s.m.lookAt(0.62, 1.32, 0.44);
-      });
+      steam.material.uniforms.time.value = reducedMotion ? 3 : t;
+      steam.visible = menuHandle.progress < 0.3;
       // the kitchen: someone crossing in front of the light dims it a little
       const cover = hatch.draw(dt, reducedMotion);
       if (cover) hatchLight.intensity = 2.6 - cover * 0.9;
@@ -973,7 +983,7 @@ export function buildRestaurant(scene, content, { reducedMotion = false } = {}) 
         car.intensity = k >= 0 ? Math.sin(k * Math.PI) * 14 : 0;
         if (k >= 0) car.target.position.set(1.6 - k * 2.6, 1.3, -1.2);
         // the red sign outside breathes a little, slowly; no sudden dips (they read as a glitch)
-        neonRed.intensity = 9 * (0.94 + Math.sin(t * 0.9) * 0.03 + Math.sin(t * 2.3) * 0.015);
+        neonRed.intensity = 4 * (0.94 + Math.sin(t * 0.9) * 0.03 + Math.sin(t * 2.3) * 0.015);
       }
     },
   };

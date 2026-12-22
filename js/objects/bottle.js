@@ -131,7 +131,7 @@ function sharedMaterials() {
   shared = {
     // the glass shell adds reflections and highlights; refraction happens in the liquid and the base
     shell: new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.03, metalness: 0, ior: 1.5, specularIntensity: 1, envMapIntensity: 1.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
-    base: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0.04, ior: 1.5, thickness: 0.03, attenuationColor: new THREE.Color("#d6e4de"), attenuationDistance: 0.08, envMapIntensity: 1.2 }),
+    base: new THREE.MeshPhysicalMaterial({ color: "#cfe0ea", transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.04, ior: 1.5, envMapIntensity: 1.2 }),
     // matte aluminium: mostly diffuse, so it reads silver-grey in a dim room rather than mirroring the dark
     cap: new THREE.MeshStandardMaterial({ map: brushedTexture(), color: "#d6d6d2", metalness: 0.3, roughness: 0.55, envMapIntensity: 1.4 }),
     tube: new THREE.MeshStandardMaterial({ color: "#f4f4f2", roughness: 0.3, transparent: true, opacity: 0.45 }),
@@ -157,8 +157,9 @@ export function createBottle(data, seed = 1) {
   group.add(base);
   // the liquid (Thé Matcha 26 is faintly green-gold; the others nearly clear)
   const liquidMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, transmission: 1, roughness: 0, ior: 1.36, thickness: (s.r - WALL) * 2,
-    attenuationColor: new THREE.Color(data.tint || "#efeee6"), attenuationDistance: 0.1, envMapIntensity: 0.6,
+    // painted glass: a clear wash of the perfume's tint. Real refraction redraws the whole room a
+    // second time for three small bottles
+    color: new THREE.Color(data.tint || "#efeee6"), transparent: true, opacity: 0.5, depthWrite: false, roughness: 0.02, ior: 1.36, envMapIntensity: 0.6,
   });
   const liquid = new THREE.Mesh(new THREE.LatheGeometry(liquidProfile(s, data.fill ?? 0.85), 96), liquidMat);
   group.add(liquid);
@@ -171,6 +172,8 @@ export function createBottle(data, seed = 1) {
   const labelR = s.r + 0.0002;
   const labelGeo = new THREE.CylinderGeometry(labelR, labelR, s.labelH, 96, 1, true, -theta / 2, theta);
   const labelMat = new THREE.MeshStandardMaterial({ map: labelTexture(data.label || [data.name], data.size, seed), roughness: 0.86, transparent: true });
+  labelMat.defines.SOFT_CLOTH = ""; // paper: no hard edge of shadow running through the type
+  labelMat.emissiveMap = labelMat.map; labelMat.emissive.set("#3a2e22");
   const label = new THREE.Mesh(labelGeo, labelMat);
   label.renderOrder = 3;
   const labelY = s.base + (s.body - s.dome - s.base) * 0.6;

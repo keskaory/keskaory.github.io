@@ -6,7 +6,6 @@
 // the camera looks toward -z (toward the window).
 import * as THREE from "three";
 import { createBottle } from "../objects/bottle.js";
-import { urls } from "../lib/content.js";
 import { sillTexture, plasterTexture, cityTexture, clothTexture, pagesTexture } from "../objects/textures.js";
 
 const GLASS_Z = -0.15;  // window glass plane
@@ -264,20 +263,11 @@ export function buildLedge(scene, { fragrances }, { reducedMotion = false } = {}
       hit: bottle.hit,
       focus: new THREE.Vector3(), // updated every frame
       caption: `${data.name}, ${data.size} ml`,
-      page: urls.fragrance(data.id),
       data,
       bottle,
       home,
       restY: s.ry,
       spin: s.ry, // the angle the bottle is turning toward
-      panel: () => ({
-        title: data.name,
-        meta: `${data.size} ml`,
-        body: data.short,
-        hint: "Drag to turn it.",
-        actions: [{ label: "Read about it", href: urls.fragrance(data.id), page: true }],
-        sample: data.sample,
-      }),
       examine: portrait => examineShot(a, portrait),
       leave: () => {
         const f = a.focus;

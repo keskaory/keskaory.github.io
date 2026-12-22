@@ -1,13 +1,13 @@
 // Home from outside: the block the apartment is in, seen once from the alley below as you get
 // back (and as you leave). An older residential building: small mosaic tiles streaked where the
 // air conditioners drip, a grid of other people's windows (a few lit, one with a television's
-// blue), rain in the street light. The apartment's own window is the real one, so the room is
+// blue), the last sun across the upper floors. The apartment's own window is the real one, so the room is
 // what you see through it, and its lamp is what comes on.
 // The apartment's back wall, with the window, is at z = -1.9; outside is toward -z.
 import * as THREE from "three";
 import { seeded } from "../objects/textures.js";
 import { roughnessMap } from "../objects/surface.js";
-import { rainLines } from "./street.js";
+import { duskSky, paneTexture } from "../objects/painted.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -15,15 +15,17 @@ function mosaicTex(seed) {
   const c = document.createElement("canvas"); c.width = c.height = 256;
   const ctx = c.getContext("2d");
   const rand = seeded(seed);
-  ctx.fillStyle = "#6b6a62"; ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = "#98958c"; ctx.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 256; y += 8) for (let x = 0; x < 256; x += 8) {
     const v = 168 + rand() * 6; ctx.fillStyle = `rgb(${v},${v - 4},${v - 14})`; ctx.fillRect(x + 1, y + 1, 6, 6); // one tile, near enough one colour
   }
-  for (let i = 0; i < 18; i++) {
-    const x = rand() * 256, gg = ctx.createLinearGradient(0, rand() * 120, 0, 256);
-    gg.addColorStop(0, "rgba(40,38,32,0)"); gg.addColorStop(1, `rgba(40,38,32,${0.15 + rand() * 0.25})`);
-    ctx.fillStyle = gg; ctx.fillRect(x, 0, 3 + rand() * 8, 256);
+  ctx.filter = "blur(3px)";
+  for (let i = 0; i < 9; i++) { // old water marks, soft and few
+    const x = 10 + rand() * 236, gg = ctx.createLinearGradient(0, rand() * 120, 0, 256);
+    gg.addColorStop(0, "rgba(60,62,60,0)"); gg.addColorStop(0.7, `rgba(60,62,60,${0.06 + rand() * 0.12})`); gg.addColorStop(1, "rgba(60,62,60,0)");
+    ctx.fillStyle = gg; ctx.fillRect(x, 0, 4 + rand() * 12, 256);
   }
+  ctx.filter = "none";
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
   return t;
 }
@@ -49,9 +51,8 @@ export function buildBuilding(scene, { reducedMotion = false } = {}) {
 
   // the neighbours: windows above, below and either side, floors 3 m apart
   const rand = seeded(619);
-  const dark = new THREE.MeshBasicMaterial({ color: "#0a1112" });
-  const warm = new THREE.MeshBasicMaterial({ color: new THREE.Color("#b88a5a").multiplyScalar(0.36) });
-  const curtain = new THREE.MeshBasicMaterial({ color: new THREE.Color("#d2b48a").multiplyScalar(0.3) });
+  const panes = (n, lit) => Array.from({ length: n }, (_, i) => new THREE.MeshBasicMaterial({ map: paneTexture(630 + i + (lit ? 50 : 0), lit), color: new THREE.Color().setScalar(lit ? 1 : 0.85) }));
+  const dark = panes(4, false), warm = panes(2, true);
   const tv = new THREE.MeshBasicMaterial({ color: new THREE.Color("#7fa6c4").multiplyScalar(0.45) });
   const ac = new THREE.MeshStandardMaterial({ color: "#a7a9a2", roughness: 0.6, metalness: 0.2 });
   const grille = new THREE.MeshStandardMaterial({ color: "#3a3d3a", roughness: 0.7 });
@@ -59,7 +60,7 @@ export function buildBuilding(scene, { reducedMotion = false } = {}) {
   [-8.15, -5.15, -2.15, 0.85, 3.85, 6.85].forEach(y => [-6.6, -3.9, -0.3, 2.4, 5.1].forEach(x => {
     if (x === -0.3 && y === 0.85) return; // that one is home
     const lit = rand();
-    const mat = lit < 0.16 ? warm : lit < 0.26 ? curtain : lit < 0.3 && !tvPane ? tv : dark;
+    const mat = lit < 0.16 ? warm[Math.floor(rand() * 2)] : lit < 0.3 && !tvPane ? tv : dark[Math.floor(rand() * 4)];
     const w = add(new THREE.PlaneGeometry(1.6, 1.15), mat, x, y + 0.62, -2.125);
     w.rotation.y = Math.PI;
     if (mat === tv) tvPane = w;
@@ -85,19 +86,21 @@ export function buildBuilding(scene, { reducedMotion = false } = {}) {
   // a drainpipe down the face
   add(new THREE.CylinderGeometry(0.05, 0.05, 20, 10), new THREE.MeshStandardMaterial({ color: "#4a4f4b", roughness: 0.6 }), 1.25, 0, -2.2);
 
-  // the alley below: wet ground, the street light on its bracket, rain through its light
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(24, 14), new THREE.MeshStandardMaterial({ color: "#181b1a", roughness: 0.2, roughnessMap: roughnessMap(623, { wet: 1, repeat: [4, 3] }), envMapIntensity: 1.2 }));
+  // the alley below, the street light on its bracket, and the shadow of the block opposite
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(24, 14), new THREE.MeshStandardMaterial({ color: "#5a6266", roughness: 0.9, roughnessMap: roughnessMap(623, { wear: 1, repeat: [4, 3] }) }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, -10, -9);
   g.add(ground);
-  const lamp = new THREE.SpotLight("#a9dccf", 40, 16, 0.7, 0.8, 1.4);
+  const lamp = new THREE.SpotLight("#ffc98a", 9, 16, 0.7, 0.8, 1.4);
   lamp.position.set(3.2, -5.5, -4.2); lamp.target.position.set(-0.5, -9, -3);
   lamp.visible = false; // on only for the shot from the alley
   g.add(lamp, lamp.target);
   add(new THREE.BoxGeometry(0.4, 0.1, 0.2), grille, 3.2, -5.4, -4.2);
-  add(new THREE.BoxGeometry(0.34, 0.02, 0.14), new THREE.MeshBasicMaterial({ color: new THREE.Color("#d8fff1").multiplyScalar(1.5) }), 3.2, -5.46, -4.2);
+  add(new THREE.BoxGeometry(0.34, 0.02, 0.14), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffe6bf").multiplyScalar(1.5) }), 3.2, -5.46, -4.2);
   add(new THREE.BoxGeometry(0.06, 0.06, 2.0), grille, 3.2, -5.4, -3.2);
-  const rain = rainLines(1400, [-4, 5], [-10, 4], [-12, -2.6]);
-  g.add(rain);
+  const opposite = add(new THREE.BoxGeometry(40, 20, 0.2), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 0, -3.3, -14);
+  opposite.rotation.z = 0.1; opposite.castShadow = true;
+  const sky = duskSky();
+  g.add(sky);
 
   g.visible = false;
   return {
@@ -112,7 +115,7 @@ export function buildBuilding(scene, { reducedMotion = false } = {}) {
     setLit(on) { g.visible = on; lamp.visible = on; },
     glow(k) { glow.material.opacity = 0.55 * k; },
     update(t) {
-      rain.material.uniforms.time.value = reducedMotion ? 0 : t;
+      sky.userData.tick(reducedMotion ? 0 : t);
       if (tvPane && !reducedMotion) tvPane.material.color.setRGB(0.32, 0.45, 0.56).multiplyScalar(0.8 + Math.sin(t * 7) * 0.08 + Math.sin(t * 2.3) * 0.12);
     },
   };

@@ -225,7 +225,7 @@ export function buildStreet(scene, { reducedMotion = false } = {}) {
     return m;
   };
   roadStreak("#ffc27a", 0.32, 0.1, 1.2, 13);
-  roadStreak("#8fd6c6", 0.4, -2.6, 0.7, 14);
+  roadStreak("#8fa8ff", 0.4, -2.6, 0.7, 14);
   roadStreak("#ff5a44", 0.25, 0.6, 0.9, 15);
 
   // ---- the street lamp on this side, cool, its light on the shopfront and the rain
@@ -234,9 +234,9 @@ export function buildStreet(scene, { reducedMotion = false } = {}) {
   const arm = add(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 10), post, -3.0, 4.32, -2.6);
   arm.rotation.z = Math.PI / 2;
   add(new THREE.BoxGeometry(0.42, 0.1, 0.22), post, -2.55, 4.3, -2.6);
-  const bulb = add(new THREE.BoxGeometry(0.36, 0.02, 0.16), new THREE.MeshBasicMaterial({ color: new THREE.Color("#d9fff3").multiplyScalar(1.6) }), -2.55, 4.24, -2.6);
+  const bulb = add(new THREE.BoxGeometry(0.36, 0.02, 0.16), new THREE.MeshBasicMaterial({ color: new THREE.Color("#e6ecff").multiplyScalar(1.6) }), -2.55, 4.24, -2.6);
   bulb.receiveShadow = false;
-  const lamp = new THREE.SpotLight("#a8e0d2", 26, 12, 0.85, 0.7, 1.5);
+  const lamp = new THREE.SpotLight("#9db4ff", 26, 12, 1.0, 1, 1.5);
   lamp.position.set(-2.55, 4.2, -2.6); lamp.target.position.set(-2.0, 0, -1.2);
   g.add(lamp, lamp.target);
   // the warm spill from the door onto the pavement

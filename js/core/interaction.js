@@ -76,8 +76,8 @@ export class Interaction {
 
     const id = this.pick(e);
     if (e.pointerType !== "mouse") {
-      // touch: first tap focuses, second tap on the same object opens it
-      if (id && id === this.hovered) this.h.select?.(id);
+      // touch: the first tap names a thing, the second opens it; with no name to show, one tap opens it
+      if (id && (id === this.hovered || this.h.wordless?.(id))) this.h.select?.(id);
       else if (id) this.setHover(id);
       else { this.setHover(null); this.h.empty?.(); }
       return;

@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>shoes</title><style>body{margin:0;background:#8a8d90}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// look at the shelf's shoes on their own: call look(0..2, [x, y, z]) in the console
+import * as THREE from "three"; import { loadShoes } from "../js/objects/shoes.js";
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color("#9a9da0"); s.add(new THREE.HemisphereLight("#fff", "#887", 1.6));
+const key = new THREE.DirectionalLight("#fff", 3.5); key.position.set(1, 2.2, -1.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -.8, right: .8, top: .8, bottom: -.8 }); key.shadow.bias = -.0004; s.add(key);
+const rim = new THREE.DirectionalLight("#dfe8ff", 1.6); rim.position.set(-1, 1, 1.5); s.add(rim);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#b9b6ae", roughness: 1 })); floor.position.y = .121; floor.receiveShadow = true; s.add(floor);
+s.add(await loadShoes());
+const c = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, .01, 20);
+window.look = (i, from = [.45, .45, .55]) => { const z = -.46 + i * .46; c.position.set(from[0], .121 + from[1], z + from[2]); c.lookAt(.02, .15, z); r.render(s, c); }; look(1); window.ready = true;
+</script>

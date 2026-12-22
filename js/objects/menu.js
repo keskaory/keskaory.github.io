@@ -339,9 +339,14 @@ export function createMenu(content) {
   tip.add(body);
   group.add(tip);
   // printed card under a plastic sleeve: matte ink, glossy top coat
-  const sleeveMat = (map, side = THREE.FrontSide) => new THREE.MeshPhysicalMaterial({
-    map, roughness: 0.85, color: new THREE.Color(0.9, 0.9, 0.9), clearcoat: 0.3, clearcoatRoughness: 0.45, side, // a soft sheen, not a glare over the type
-  });
+  const sleeveMat = (map, side = THREE.FrontSide) => {
+    const m = new THREE.MeshPhysicalMaterial({
+      map, roughness: 0.85, color: new THREE.Color(0.9, 0.9, 0.9), clearcoat: 0.3, clearcoatRoughness: 0.45, side, // a soft sheen, not a glare over the type
+    });
+    // the pages carry some warm light of their own, so they read as cream paper whatever the room is doing
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.66, 0.55, 0.38 );"); };
+    return m;
+  };
   const textures = spreads.map(s => s.pages.map(tex));
   // the back of the turning leaf is seen mirrored, so it gets flipped copies
   const flipped = new Map();

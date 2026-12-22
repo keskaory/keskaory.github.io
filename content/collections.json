@@ -1,74 +1,114 @@
 {
-  "_note": "The apartment's personal collections. Everything marked sample is placeholder text: replace it with your own. Fragrances live in fragrances.json. Books: each item can be a title, or { \"title\": ..., \"cover\": \"assets/books/your-cover.jpg\" } to show the real cover. TV: type is 'loop' (the drifting picture), 'image' (a still, set src), or 'video' (a muted looping mp4/webm you own, set src).",
+  "_note": "What's in the apartment, shown without any words beside it. Books: a title, or { \"title\": ..., \"cover\": \"assets/books/your-cover.jpg\" } to show the real cover. TV: type is 'loop' (the drifting picture), 'image' (a still, set src), or 'video' (a muted looping mp4/webm you own, set src).",
   "books": {
     "title": "Manga and books",
-    "sample": true,
-    "intro": "Sample line: what you read, and when.",
+    "intro": "",
     "items": [
       {
-        "title": "Sample title one",
-        "cover": ""
+        "title": "Vagabond",
+        "cover": "assets/books/vagabond.jpg"
       },
       {
-        "title": "Sample title two, a longer one",
-        "cover": ""
+        "title": "One Piece",
+        "cover": "assets/books/one-piece.jpg"
       },
       {
-        "title": "Sample title three",
-        "cover": ""
+        "title": "Vinland Saga",
+        "cover": "assets/books/vinland-saga.jpg"
       }
     ]
   },
-  "films": {
-    "title": "Films",
-    "sample": true,
-    "intro": "Sample line: the films you return to.",
+  "posters": {
+    "title": "Posters",
+    "intro": "",
     "items": [
-      "Sample film one",
-      "Sample film two",
-      "Sample film three"
+      {
+        "id": "ok-computer",
+        "title": "OK Computer",
+        "by": "Radiohead, 1997",
+        "image": "assets/posters/ok-computer.jpg",
+        "shape": 0.669
+      },
+      {
+        "id": "fallen-angels",
+        "title": "Fallen Angels",
+        "by": "Wong Kar-wai, 1995",
+        "image": "assets/posters/fallen-angels.jpg",
+        "shape": 0.667
+      },
+      {
+        "id": "nujabes",
+        "title": "Nujabes",
+        "by": "",
+        "image": "assets/posters/nujabes.jpg",
+        "shape": 0.667
+      },
+      {
+        "id": "la-la-land",
+        "title": "La La Land",
+        "by": "Damien Chazelle, 2016",
+        "image": "assets/posters/la-la-land.jpg",
+        "shape": 0.714
+      }
     ]
   },
   "photos": {
     "title": "Polaroids",
-    "sample": true,
-    "intro": "Sample line: where these were taken.",
+    "intro": "",
     "items": [
-      "Sample caption: a place and a year",
-      "Sample caption",
-      "Sample caption"
+      {
+        "image": "assets/polaroids/japan-alley.jpg",
+        "alt": "Three friends in a narrow shopping street in Japan"
+      },
+      {
+        "image": "assets/polaroids/pool.jpg",
+        "alt": "Lining up a shot at pool while two friends watch"
+      },
+      {
+        "image": "assets/polaroids/volleyball.jpg",
+        "alt": "From behind in a number 7 Jets jersey, holding a volleyball"
+      },
+      {
+        "image": "assets/polaroids/nara-deer.jpg",
+        "alt": "Next to a deer on shrine steps in Nara"
+      },
+      {
+        "image": "assets/polaroids/friends-night.jpg",
+        "alt": "Two friends sitting on rocks by the street at night"
+      },
+      {
+        "image": "assets/polaroids/train.jpg",
+        "alt": "Two friends on a green train seat, looking at a phone"
+      },
+      {
+        "image": "assets/polaroids/family.jpg",
+        "alt": "A woman in a pink headscarf holding a baby in an A's cap"
+      },
+      {
+        "image": "assets/polaroids/snow.jpg",
+        "alt": "Crouching on a snowy tree stump, a friend in a blue jacket beside it"
+      },
+      {
+        "image": "assets/polaroids/nara-street.jpg",
+        "alt": "A crowd outside a souvenir shop in Nara"
+      },
+      {
+        "image": "assets/polaroids/oakland.jpg",
+        "alt": "Four friends in front of an Oakland mural"
+      },
+      {
+        "image": "assets/polaroids/school.jpg",
+        "alt": "Two kids in 49ers caps with school backpacks"
+      },
+      {
+        "image": "assets/polaroids/peace-signs.jpg",
+        "alt": "Two people making peace signs on a ride"
+      },
+      {
+        "image": "assets/polaroids/night-walk.jpg",
+        "alt": "Three friends walking at night, in black and white"
+      }
     ]
-  },
-  "style": {
-    "title": "What I wear",
-    "sample": true,
-    "intro": "Sample line: how you think about clothes.",
-    "items": [
-      "Sample piece",
-      "Sample piece",
-      "Sample piece"
-    ]
-  },
-  "jewelry": {
-    "title": "Rings and chains",
-    "sample": true,
-    "intro": "Sample line: the pieces you wear every day.",
-    "items": [
-      "Sample piece",
-      "Sample piece"
-    ]
-  },
-  "volleyball": {
-    "title": "Volleyball",
-    "sample": true,
-    "intro": "Sample line: where and how you play.",
-    "items": []
-  },
-  "laptop": {
-    "title": "On the laptop",
-    "sample": true,
-    "intro": "Sample line: what you build when no one asks you to.",
-    "items": []
   },
   "tv": {
     "type": "loop",

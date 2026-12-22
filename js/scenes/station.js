@@ -8,13 +8,14 @@
 // Coordinates: meters; the platform runs along x, its top at y = 0, its
 // edge at z = 0 with the tracks at +z and the back wall at z = -4.2.
 import * as THREE from "three";
-import { platformTiles, tactileStrip, concrete, gravel, vendingFront, ledBoard, ticketTexture, routeMap, stationSign, neonCity } from "../objects/station-textures.js";
+import { platformTiles, tactileStrip, concrete, gravel, vendingFront, ledBoard, ticketTexture, routeMap, stationSign } from "../objects/station-textures.js";
 import { createTrain } from "../objects/train.js";
 import { contactShadow, roughnessMap } from "../objects/surface.js";
 import { createLetter } from "../objects/paper.js";
 import { makeHandle, pose } from "../core/handling.js";
 import { linkOr } from "../lib/content.js";
 import { windowShot } from "../core/portal.js";
+import { createSky } from "../objects/sky.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -88,14 +89,16 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   const toEnd = here < route.stops.length / 2 ? route.stops.length - 1 : 0;
   const destination = route.stops[toEnd].name;
   const nextStop = route.stops[here + (toEnd > here ? 1 : -1)]?.name || destination;
-  scene.background = new THREE.Color("#06100f");
-  scene.fog = new THREE.FogExp2("#0b1917", 0.026);
+  scene.background = null;
+  const sky = createSky();
+  scene.add(sky);
+  scene.fog = new THREE.FogExp2("#2a2f5c", 0.011); // the damp air, holding some of the town's light
 
   // the platform is wet in patches: the roughness map puts near-mirror pools among duller tiles
   const tiles = new THREE.MeshStandardMaterial({ map: platformTiles(), roughness: 0.55, roughnessMap: roughnessMap(301, { wet: 1, repeat: [6, 1] }), metalness: 0.0 });
   const strip = new THREE.MeshStandardMaterial({ map: tactileStrip(), roughness: 0.6 });
-  const wall = new THREE.MeshStandardMaterial({ map: concrete("#46504b", 305), roughness: 0.85 });
-  const ceiling = new THREE.MeshStandardMaterial({ color: "#1e2524", roughness: 0.9 });
+  const wall = new THREE.MeshStandardMaterial({ map: concrete("#4a5f7c", 305), roughness: 0.85 });
+  const ceiling = new THREE.MeshStandardMaterial({ color: "#39456e", roughness: 0.8 });
   const steel = new THREE.MeshStandardMaterial({ color: "#5a5f5d", metalness: 0.6, roughness: 0.4 });
   const paint = new THREE.MeshStandardMaterial({ color: "#d9d7cf", roughness: 0.5 });
   // things painted or lying on the floor: lifted a hair and pulled forward in depth so they don't shimmer against it
@@ -147,16 +150,27 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   for (let i = 0; i < 230; i++) sleepers.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-21.5 + i * 0.6, -1.1, TRAIN_Z));
   scene.add(sleepers);
 
-  // ---- the platform's far end: a wall with the tunnel mouth over the track, the tunnel dark behind it
-  const PORTAL = { z0: 0.12, z1: TRAIN_Z + 1.65, top: 2.9 };
-  scene.add(box(0.4, 4.6, 4.52, wall, 22.2, 1.1, -2.14, { cast: false }));
-  scene.add(box(0.4, 4.6, 4.37, wall, 22.2, 1.1, 5.415, { cast: false }));
-  scene.add(box(0.4, 0.5, PORTAL.z1 - PORTAL.z0, wall, 22.2, 3.15, (PORTAL.z0 + PORTAL.z1) / 2, { cast: false }));
-  const tunnelMat = new THREE.MeshStandardMaterial({ map: concrete("#1c1e1d", 309), roughness: 0.95, side: THREE.BackSide });
-  const tunnel = new THREE.Mesh(new THREE.BoxGeometry(100, PORTAL.top + 1.15, PORTAL.z1 - PORTAL.z0), tunnelMat);
-  tunnel.position.set(72.4, (PORTAL.top - 1.15) / 2, (PORTAL.z0 + PORTAL.z1) / 2);
-  tunnel.receiveShadow = true;
-  scene.add(tunnel);
+  // ---- past the platform's end the line runs on into town: posts carrying the wire, a signal
+  const mastMat = new THREE.MeshStandardMaterial({ color: "#39406a", roughness: 0.7 });
+  for (let x = 27; x < 128; x += 13) {
+    scene.add(box(0.2, 7.4, 0.2, mastMat, x, 2.4, TRAIN_Z + 2.6, { cast: false }));
+    scene.add(box(0.1, 0.12, 4.3, mastMat, x, 5.5, TRAIN_Z + 0.5, { cast: false }));
+    scene.add(box(0.06, 0.7, 0.06, mastMat, x, 5.15, TRAIN_Z, { cast: false }));
+  }
+  const wire = new THREE.MeshBasicMaterial({ color: "#1b2150" });
+  scene.add(box(140, 0.025, 0.025, wire, 58, 4.8, TRAIN_Z, { cast: false, receive: false }));
+  const ballast = new THREE.Mesh(new THREE.PlaneGeometry(120, 14), new THREE.MeshStandardMaterial({ color: "#2a2f58", roughness: 1 }));
+  ballast.rotation.x = -Math.PI / 2; ballast.position.set(82, -1.17, 0);
+  scene.add(ballast);
+  // the ramp down at the platform's end, and a railing against the drop
+  for (let z = -4; z <= -0.4; z += 0.9) scene.add(box(0.05, 1.05, 0.05, steel, 21.9, 0.52, z, { cast: false }));
+  [0.55, 1.04].forEach(y => scene.add(box(0.05, 0.05, 3.7, steel, 21.9, y, -2.2, { cast: false })));
+  const signal = box(0.34, 0.8, 0.26, new THREE.MeshStandardMaterial({ color: "#14172e", roughness: 0.6 }), 25, 3.0, -0.5, { cast: false });
+  scene.add(signal, box(0.1, 4.2, 0.1, mastMat, 25.1, 0.9, -0.5, { cast: false }));
+  const aspect = [["#ff4b3a", 3.18], ["#5dffb0", 2.86]].map(([c, y]) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), new THREE.MeshBasicMaterial({ color: c, fog: false }));
+    m.rotation.y = -Math.PI / 2; m.position.set(24.82, y, -0.5); m.userData.on = new THREE.Color(c); scene.add(m); return m;
+  });
 
   // ---- the far platform, a low wall, and the city beyond
   const far = new THREE.Mesh(new THREE.PlaneGeometry(44, 3), new THREE.MeshStandardMaterial({ color: "#2b2c29", roughness: 0.35 }));
@@ -165,29 +179,43 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   scene.add(far);
   scene.add(box(44, 1.1, 0.3, wall, 0, -0.6, 4.3, { cast: false }));
   scene.add(box(44, 1.0, 0.18, wall, 0, 0.5, 7.3, { cast: false }));
-  const city = new THREE.Mesh(new THREE.PlaneGeometry(90, 30), new THREE.MeshBasicMaterial({ map: neonCity(), color: new THREE.Color(1.5, 1.5, 1.5), fog: false }));
-  city.position.set(0, 7, 34);
-  city.rotation.y = Math.PI;
-  scene.add(city);
-
   // ---- canopy, back wall, pillars
-  const roof = new THREE.Mesh(new THREE.PlaneGeometry(44, 5.0), ceiling);
+  // the canopy covers the near part of the platform; past it the platform runs out under the open sky
+  const ROOF = 29, ROOF_X = 7.4 - ROOF / 2;
+  // a glazed canopy on steel ribs: the sky shows through it, rain running down the glass
+  const roofMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { time: { value: 0 } },
+    vertexShader: "varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `
+      uniform float time; varying vec2 vP;
+      float h(float n) { return fract(sin(n * 91.7) * 43758.5453); }
+      void main() {
+        float lane = floor(vP.x * 9.0), k = h(lane);
+        float run = fract(vP.y * 0.22 - time * (0.10 + k * 0.16) + k * 7.0);
+        float drop = smoothstep(0.86, 1.0, run) * step(0.45, k) * smoothstep(0.5, 0.2, abs(fract(vP.x * 9.0) - 0.5));
+        vec3 c = mix(vec3(0.05, 0.075, 0.17), vec3(0.42, 0.52, 0.75), drop * 0.55);
+        gl_FragColor = vec4(c, 0.42 + drop * 0.2);
+      }`,
+  });
+  const roof = new THREE.Mesh(new THREE.PlaneGeometry(ROOF, 5.0), roofMat);
   roof.rotation.x = Math.PI / 2;
-  roof.position.set(0, 3.25, -1.7);
+  roof.position.set(ROOF_X, 3.25, -1.7);
   scene.add(roof);
-  scene.add(box(44, 0.35, 0.12, ceiling, 0, 3.1, 0.75, { cast: false })); // canopy fascia
-  for (let x = -20; x <= 20; x += 4.5) scene.add(box(0.14, 0.22, 5, ceiling, x, 3.14, -1.7, { cast: false }));
+  [-3.4, -2.55, -0.65, 0.2].forEach(z => scene.add(box(ROOF, 0.07, 0.05, ceiling, ROOF_X, 3.22, z, { cast: false }))); // glazing bars
+  scene.add(box(ROOF, 0.35, 0.12, ceiling, ROOF_X, 3.1, 0.75, { cast: false })); // canopy fascia
+  for (let x = -20; x <= 8; x += 4.5) scene.add(box(0.14, 0.22, 5, ceiling, x, 3.14, -1.7, { cast: false }));
   scene.add(box(44, 3.3, 0.3, wall, 0, 1.6, -4.35));
   // a band of green-glazed tile along the back wall, the way old stations were coded
   scene.add(box(44, 0.5, 0.02, new THREE.MeshStandardMaterial({ color: "#2f6b5a", roughness: 0.3 }), 0, 2.35, -4.19, { cast: false }));
-  [-13.2, -4.2, 4.8, 13.8].forEach(x => scene.add(box(0.46, 3.25, 0.46, wall, x, 1.62, -2.9)));
+  [-13.2, -4.2, 4.8].forEach(x => scene.add(box(0.46, 3.25, 0.46, wall, x, 1.62, -2.9)));
 
   // ---- tube lights receding down the platform, cool green-white; one has a tired flicker
   const tubeColour = new THREE.Color("#d2f5e6");
   const tubeMat = new THREE.MeshBasicMaterial({ color: tubeColour.clone().multiplyScalar(2.4) });
   const tubeTired = new THREE.MeshBasicMaterial({ color: tubeColour.clone().multiplyScalar(2.4) });
   const glowTex = wetGlowTexture();
-  for (let x = -17.7; x <= 18; x += 4.5) {
+  for (let x = -17.7; x <= 7; x += 4.5) {
     const tired = Math.abs(x - 4.8) < 0.1;
     scene.add(box(1.2, 0.05, 0.1, tired ? tubeTired : tubeMat, x, 3.08, -1.5, { cast: false, receive: false }));
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 3.2), new THREE.MeshBasicMaterial({ map: glowTex, color: "#bfe8d8", transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
@@ -196,13 +224,44 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     scene.add(glow);
   }
   const lamps = [-4.2, 4.8].map(x => {
-    const l = new THREE.PointLight("#cdf3e2", 10, 11, 1.5);
+    const l = new THREE.PointLight("#c8f5e4", 7, 10, 1.6);
     l.position.set(x, 2.95, -1.5);
     scene.add(l);
     return l;
   });
+  // the damp air shows each tube's light as a soft wedge falling to the platform
+  const cone = (() => {
+    const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+    const x = c.getContext("2d"), im = x.createImageData(128, 128);
+    for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) {
+      const v = j / 127, half = 0.16 + v * 0.34, u = Math.abs(i / 127 - 0.5) / half;
+      const a = Math.max(0, 1 - u * u) * Math.pow(1 - v, 1.5);
+      im.data.set([255, 255, 255, a * 255], (j * 128 + i) * 4);
+    }
+    x.putImageData(im, 0, 0);
+    return new THREE.CanvasTexture(c);
+  })();
+  const coneMat = new THREE.MeshBasicMaterial({ map: cone, color: "#9fe8d4", transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  for (let x = 0.3; x <= 5; x += 4.5) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 3.0), coneMat);
+    m.rotation.y = -Math.PI / 2; m.position.set(x, 1.55, -1.5); scene.add(m);
+  }
+  const moths = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.03, 0.02), new THREE.MeshBasicMaterial({ color: new THREE.Color("#fff3d0").multiplyScalar(1.4), side: THREE.DoubleSide }), 7);
+  moths.frustumCulled = false;
+  scene.add(moths);
+  const mothAt = new THREE.Object3D();
+  const flutter = t => {
+    for (let i = 0; i < 7; i++) {
+      const a = t * (1.1 + i * 0.23) + i * 2.4;
+      mothAt.position.set(0.3 + Math.cos(a) * (0.35 + 0.12 * i), 2.82 + Math.sin(a * 1.7 + i) * 0.2, -1.5 + Math.sin(a * 0.9 + i) * 0.45);
+      mothAt.rotation.set(Math.sin(t * 31 + i) * 1.1, a, 0);
+      mothAt.updateMatrix(); moths.setMatrixAt(i, mothAt.matrix);
+    }
+    moths.instanceMatrix.needsUpdate = true;
+  };
+  flutter(0);
   // the tube above the bench casts the shadows
-  const key = new THREE.SpotLight("#dff5ea", 26, 7, 0.95, 0.85, 1.6);
+  const key = new THREE.SpotLight("#ffe2b0", 20, 7, 0.95, 0.85, 1.6);
   key.position.set(0.3, 3.0, -1.6);
   key.target.position.set(0.3, 0, -3.2);
   key.castShadow = true;
@@ -214,8 +273,8 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   key.shadow.autoUpdate = false;
   key.shadow.needsUpdate = true;
   scene.add(key, key.target);
-  scene.add(new THREE.HemisphereLight("#2a4540", "#0b0d0c", 0.45)); // little fill: the practical lights carry the scene
-  const cityGlow = new THREE.DirectionalLight("#ff9a6a", 0.35); // the street's sodium and sign light from across the tracks
+  scene.add(new THREE.HemisphereLight("#4460e0", "#3a2470", 1.0)); // little fill: the practical lights carry the scene
+  const cityGlow = new THREE.DirectionalLight("#ff8f6e", 0.7); // the street's sodium and sign light from across the tracks
   cityGlow.position.set(-4, 3, 20);
   scene.add(cityGlow);
 
@@ -290,12 +349,12 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
 
   // ---- the departure board, hanging from the canopy: the line, where it's going, what it's doing
   const board = new THREE.Group();
-  board.position.set(-0.9, 2.5, -1.4);
-  board.rotation.y = -Math.PI / 2 + 0.15;
+  board.position.set(-0.6, 2.52, -2.75);
+  board.rotation.y = -Math.PI / 2 + 0.34;
   board.add(box(1.6, 0.44, 0.1, new THREE.MeshStandardMaterial({ color: "#111312", roughness: 0.6 }), 0, 0, 0));
   const say = status => ledBoard({ line: route.line, colour: route.colour, destination, status });
   const boards = { arriving: say("ARRIVING"), open: say("DOORS OPEN"), next: say(`NEXT ${nextStop}`), closing: say("DOORS CLOSING"), blank: say("") };
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.358), new THREE.MeshBasicMaterial({ map: boards.arriving, color: new THREE.Color(1.5, 1.5, 1.5) }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.358), new THREE.MeshBasicMaterial({ map: boards.arriving, color: new THREE.Color(3.4, 3.0, 2.6) }));
   face.position.z = 0.052;
   board.add(face);
   [-0.6, 0.6].forEach(dx => board.add(box(0.02, 0.5, 0.02, steel, dx, 0.47, 0)));
@@ -430,7 +489,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   return {
     artifacts: artifacts.filter(a => a.object !== letter || letter.visible),
     shots: {
-      rest: { position: V(-6.5, 1.55, -1.0), target: V(0.0, 1.15, -1.8), fov: 38 },
+      rest: { position: V(-6.5, 1.5, -1.05), target: V(0.0, 1.62, -1.0), fov: 42 },
       restPortrait: { position: V(-6.4, 1.5, -2.6), target: V(-0.6, 1.0, -0.6), fov: 52 },
     },
     restFocus: () => restFocusPoint,
@@ -498,7 +557,14 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
       hover.map += ((hovered === artifacts[2] ? 1 : 0) - hover.map) * Math.min(1, dt * 6);
       mapFace.material.color.setScalar(1.12 + hover.map * 0.18);
 
-      drops.material.uniforms.time.value = reducedMotion ? 0 : t; // rain holds still for reduced motion
+      drops.material.uniforms.time.value = roofMat.uniforms.time.value = reducedMotion ? 0 : t; // rain holds still for reduced motion
+      sky.userData.tick(reducedMotion ? 0 : t);
+      if (!reducedMotion) flutter(t);
+      { // the signal: red behind a train standing here, green while one runs in
+        const go = !!arriving;
+        aspect[0].material.color.copy(aspect[0].userData.on).multiplyScalar(go ? 0.12 : 3);
+        aspect[1].material.color.copy(aspect[1].userData.on).multiplyScalar(go ? 3 : 0.12);
+      }
       if (arriving) {
         arriving.t += dt * arriving.boost;
         const k = Math.min(1, arriving.t / 7);
@@ -527,7 +593,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
         if (flicker < 0) flicker = 3 + Math.random() * 6;
         const off = flicker < 0.25 && Math.sin(t * 60) > 0;
         tubeTired.color.copy(tubeColour).multiplyScalar(off ? 0.35 : 2.4);
-        lamps[1].intensity = off ? 2 : 10;
+        lamps[1].intensity = off ? 1.4 : 7;
       }
     },
   };

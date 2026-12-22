@@ -5,7 +5,7 @@ import { urls, linkOr } from "../lib/content.js";
 
 const ready = await startPage();
 if (ready) {
-  const { site, projects, experience, fragrances, collections } = ready.content;
+  const { site, projects, experience, collections } = ready.content;
   const { person, links } = site;
   const sample = flag => (flag ? ` <span class="tag">Sample</span>` : "");
   const contact = [
@@ -36,11 +36,11 @@ if (ready) {
     </li>`).join("")}</ul>
 
     <h2 id="beyond">Beyond the work</h2>
-    <ul class="index-list">${fragrances.map(f => `<li><a href="${urls.fragrance(f.id)}">${escapeHTML(f.name)}</a>${sample(f.sample)} <span class="index-sub">${escapeHTML(String(f.size))} ml</span></li>`).join("")}</ul>
     ${Object.entries(collections || {}).filter(([k, c]) => !k.startsWith("_") && c && c.title && !c.sample).map(([, c]) => `
       <h3 class="index-h3">${escapeHTML(c.title)}${sample(c.sample)}</h3>
       ${c.intro ? `<p class="index-sub">${escapeHTML(c.intro)}</p>` : ""}
-      ${c.items && c.items.length ? `<ul class="index-list compact">${c.items.map(i => `<li>${escapeHTML(typeof i === "string" ? i : i.title)}</li>`).join("")}</ul>` : ""}`).join("")}
+      ${c.items && c.items.length && c.items[0].alt ? `<ul class="index-photos">${c.items.map(i => `<li><img src="${escapeHTML(i.image)}" alt="${escapeHTML(i.alt)}" width="560" height="560" loading="lazy"></li>`).join("")}</ul>`
+        : c.items && c.items.length ? `<ul class="index-list compact">${c.items.map(i => `<li>${escapeHTML(typeof i === "string" ? i : i.title)}</li>`).join("")}</ul>` : ""}`).join("")}
   `);
   ready.done();
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
