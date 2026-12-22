@@ -8,6 +8,10 @@
       "dates": "Sep 2026 – Dec 2026",
       "location": "Berkeley, CA",
       "summary": "How should a free research platform charge for AI without pushing researchers away?",
+      "scan": {
+        "did": "Co-managed a 12-week project with 6 consultants on how a free research platform should charge for AI.",
+        "result": "Our upload test found that sending 20 small files in one message cost about 94% less per file than sending them one at a time."
+      },
       "responsibilities": [
         "Pitched and won Sage, a biomedical research nonprofit, as a client for Cornerstone, a UC Berkeley student consulting group.",
         "Co-managed the 12-week project with one other PM: client check-ins, research plan, weekly assignments for 6 consultants, and review of their work."
@@ -69,6 +73,10 @@
       "dates": "Feb 2026 – May 2026",
       "location": "Berkeley, CA",
       "summary": "Sizing the U.S. college market and how Slack could win it.",
+      "scan": {
+        "did": "Sized the U.S. college market, co-wrote the interview guide and helped run 12 student interviews.",
+        "result": "Put the reachable market at $84.8M with 8% adoption, and presented the case for selling to universities instead of students."
+      },
       "responsibilities": [
         "Client project with Cornerstone, a UC Berkeley student consulting group.",
         "Owned the market sizing, co-wrote the interview guide and helped run the student interviews."
@@ -87,6 +95,10 @@
       "dates": "Mar 2026 – May 2026",
       "location": "Berkeley, CA",
       "summary": "Designing a developer community for AWS Marketplace.",
+      "scan": {
+        "did": "Planned a developer community that connects AWS Marketplace with IBM's training.",
+        "result": "Benchmarked 5 rival communities, then designed the member tiers, discussion spaces and a 6-step developer journey."
+      },
       "responsibilities": [
         "Client project with Cornerstone, a UC Berkeley student consulting group.",
         "Worked on the community plan and user journey for a proposed IBM webMethods developer hub."
@@ -105,6 +117,10 @@
       "dates": "Jun 2024 – Aug 2024",
       "location": "La Jolla, CA",
       "summary": "Testing whether low-cost motion tape can flag uneven form.",
+      "scan": {
+        "did": "Turned readings from 4 wearable strain sensors into a dataset of 30 deadlift sets.",
+        "result": "Replaced a score that couldn't tell lifters which side to fix with one that does, and presented it to UCSD faculty."
+      },
       "responsibilities": [
         "Turned raw readings from 4 wearable strain sensors into a MATLAB dataset of 30 deadlift sets (5 lifters, 6 conditions)."
       ],

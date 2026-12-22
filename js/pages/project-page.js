@@ -1,5 +1,5 @@
 // project.html?id=  A case study page, built from content/projects.json.
-import { startPage, escapeHTML, sampleNote, figure, sections, siblings, notFound } from "./common.js";
+import { startPage, escapeHTML, sampleNote, figure, sections, siblings, notFound, setBack } from "./common.js";
 import { urls, linkOr } from "../lib/content.js";
 
 const ready = await startPage();
@@ -9,15 +9,14 @@ if (ready) {
   const i = projects.findIndex(p => p.id === id);
   const page = document.getElementById("page");
   const back = document.getElementById("back");
-  back.textContent = "Back to projects";
 
   if (i === -1) {
-    back.href = "index.html#projects";
+    setBack(back, "", "projects");
     notFound(page, "project");
   } else {
     const p = projects[i];
     document.title = `${p.title} · Kaory Gatmaitan`;
-    back.href = urls.back(p.id);
+    setBack(back, p.id, "projects");
     const github = linkOr(p.github, "");
     const demo = linkOr(p.demo, "");
     page.insertAdjacentHTML("beforeend", `

@@ -52,7 +52,7 @@ body[data-title="1"]:not(.moving):not(.examining) .site-header :is(.site-name, .
 .chapters li ol li { margin: 3px 0; }
 .chapters li ol a[aria-current] { color: var(--amber); }
 .chapters > ol > li > a[aria-current] { color: var(--paper); }
-.examining .chapters, .reading .chapters { opacity: 0; pointer-events: none; } /* never over the menu's pages or a panel's text */
+.examining .chapters, .reading .chapters { opacity: 0; visibility: hidden; pointer-events: none; } /* never over the menu's pages or a panel's text */
 
 /* Between places the frame goes to a wider ratio, the way a film marks a sequence: two bars
    slide in for the journey and out once you've arrived. The header stays (its links still work,
@@ -64,7 +64,7 @@ body[data-title="1"]:not(.moving):not(.examining) .site-header :is(.site-name, .
 .letterbox::before { top: 0; }
 .letterbox::after { bottom: 0; }
 .cutting .letterbox::before, .cutting .letterbox::after { height: 10.5vh; }
-.cutting :is(.chapters, .next, .caption) { opacity: 0; pointer-events: none; }
+.cutting :is(.chapters, .next, .caption) { opacity: 0; visibility: hidden; pointer-events: none; }
 @media (max-aspect-ratio: 4/5) { .cutting .letterbox::before, .cutting .letterbox::after { height: 6vh; } }
 @media (prefers-reduced-motion: reduce) { .letterbox::before, .letterbox::after { display: none; } }
 
@@ -77,7 +77,7 @@ body[data-title="1"]:not(.moving):not(.examining) .site-header :is(.site-name, .
 }
 .next::before { content: ""; position: absolute; z-index: -1; inset: -26px -50px; background: radial-gradient(closest-side, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.34) 55%, transparent); pointer-events: none; }
 .next:hover { color: var(--paper); }
-.examining .next, .reading .next { opacity: 0; pointer-events: none; } /* reading has its own previous/next */
+.examining .next, .reading .next { opacity: 0; visibility: hidden; pointer-events: none; } /* reading has its own previous/next */
 
 /* subtitle line */
 .caption {
@@ -237,6 +237,9 @@ body[data-title="1"]:not(.moving):not(.examining) .site-header :is(.site-name, .
 .reader-nav button:hover:not(:disabled) { border-color: var(--amber); }
 .reader-nav button:disabled { opacity: 0.35; cursor: default; }
 .reading .caption, .reading .title-card { opacity: 0; }
+.reading .artifact-nav { visibility: hidden; } /* the menu's already in your hands */
+.reading .site-school { visibility: hidden; } /* it would sit on the page's edge */
+.reader-title:focus { outline: none; }
 @media (max-width: 720px), (max-aspect-ratio: 85/100) {
   .reader { grid-template-columns: 1fr; bottom: 12px; padding: 12px 14px; gap: 8px; }
   .reader-title { font-size: 19px; white-space: normal; }

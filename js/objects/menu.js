@@ -290,8 +290,8 @@ export function buildSpreads(content) {
       readable: `${e.organization}. ${e.role}, ${e.dates}. ${e.summary} ${(e.contributions || []).join(" ")}`,
     });
   });
-  const resume = linkOr(site.links.resume, "contents.html#resume");
-  spreads.push({ section: "Resume", title: "Resume and contact", pages: closingPages(content), actions: [{ label: "Open the resume", href: resume, page: !site.links.resume }, { label: "Everything, as a list", href: "contents.html", page: true }] });
+  const resume = linkOr(site.links.resume, "work.html#resume");
+  spreads.push({ section: "Resume", title: "Resume and contact", pages: closingPages(content), actions: [{ label: "Open the resume", href: resume, page: !site.links.resume }, { label: "Everything on one page", href: "work.html", page: true }] });
   spreads.forEach(s => { s.sample = !!(s.entry && s.entry.sample); });
   return { spreads, cover: coverPage(content) };
 }

@@ -46,11 +46,11 @@ export function createReader(el, { onPage, onTurn, onClose }) {
   }
 
   return {
-    open(m) {
+    open(m, { focus = false } = {}) {
       if (mag !== m) { mag = m; mag.onChange(i => { if (!el.hidden) render(i); }); }
       render(mag.index);
       el.hidden = false;
-      requestAnimationFrame(() => el.classList.add("on"));
+      requestAnimationFrame(() => { el.classList.add("on"); if (focus) title.focus({ preventScroll: true }); }); // so Tab carries on from here
     },
     close() {
       el.classList.remove("on");

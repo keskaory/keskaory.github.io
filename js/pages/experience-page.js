@@ -1,5 +1,5 @@
 // experience.html?id=  Built from content/experience.json.
-import { startPage, escapeHTML, sampleNote, sections, list, siblings, notFound } from "./common.js";
+import { startPage, escapeHTML, sampleNote, sections, list, siblings, notFound, setBack } from "./common.js";
 import { urls } from "../lib/content.js";
 
 const ready = await startPage();
@@ -9,15 +9,14 @@ if (ready) {
   const i = experience.findIndex(e => e.id === id);
   const page = document.getElementById("page");
   const back = document.getElementById("back");
-  back.textContent = "Back to experience";
 
   if (i === -1) {
-    back.href = "index.html#experience";
+    setBack(back, "", "experience");
     notFound(page, "entry");
   } else {
     const e = experience[i];
     document.title = `${e.organization} · Kaory Gatmaitan`;
-    back.href = urls.back(e.id);
+    setBack(back, e.id, "experience");
     const meta = [e.role, e.dates, e.location].filter(Boolean).join(" · ");
     page.insertAdjacentHTML("beforeend", `
       <h1>${escapeHTML(e.organization)}</h1>

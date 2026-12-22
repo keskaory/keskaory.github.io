@@ -5,6 +5,10 @@
       "id": "oracle",
       "title": "Oracle: Can a Local AI Beat Polymarket?",
       "summary": "I tested whether a small AI running on my laptop could out-forecast Polymarket. It couldn't, and I can show exactly why.",
+      "scan": {
+        "did": "Built a pipeline that pits a small AI on my laptop against Polymarket on real questions, using only news from before each forecast.",
+        "result": "The market won, 0.216 to 0.281 (Brier score, lower is better), on 203 test questions."
+      },
       "description": "I wanted to know if an AI that reads the news could predict real events better than a prediction market. So I built a pipeline that pulls real Polymarket questions, a news search that only shows the AI headlines from before each forecast, a small model running on my laptop, and a way to score it against the market at the same moment. The short answer is no. The market won pretty clearly, and mixing the AI into the market didn't help either. It's a null result, but I trust it, because I spent most of my time making sure the test couldn't fool me.",
       "stack": [
         "Python",

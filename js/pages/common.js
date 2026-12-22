@@ -1,6 +1,6 @@
 // Shared by the reading pages: header links from the data, the fade in from
 // black, and small rendering helpers.
-import { loadAll, linkOr, escapeHTML } from "../lib/content.js";
+import { loadAll, linkOr, escapeHTML, urls } from "../lib/content.js";
 import { drawPlaceholder, hashString } from "../lib/placeholder-art.js";
 
 export { escapeHTML };
@@ -17,13 +17,22 @@ export async function startPage() {
     fade?.classList.remove("in");
     return null;
   }
-  const resume = linkOr(content.site.links.resume, "contents.html#resume");
+  const resume = linkOr(content.site.links.resume, "work.html#resume");
   document.querySelectorAll("[data-resume]").forEach(a => { a.href = resume; if (/\.pdf$/i.test(resume)) { a.target = "_blank"; a.rel = "noopener"; } });
   document.querySelector(".loading")?.remove();
   return {
     content,
     done: () => requestAnimationFrame(() => fade?.classList.remove("in")),
   };
+}
+
+// back to the menu if that's where this was opened, otherwise to the work page
+export function setBack(el, id, section) {
+  let from = "";
+  try { const u = new URL(document.referrer); if (u.origin === location.origin) from = u.pathname; } catch { /* no referrer */ }
+  const menu = id && /\/(index\.html)?$/.test(from);
+  el.href = menu ? urls.back(id) : `work.html#${section}`;
+  el.textContent = menu ? "Back to the menu" : "Back to work";
 }
 
 export const sampleNote = item => (item.sample ? `<p class="sample-note">Sample content</p>` : "");
@@ -70,5 +79,5 @@ export function siblings(items, i, url, label) {
 }
 
 export function notFound(page, what) {
-  page.insertAdjacentHTML("beforeend", `<h1>Nothing here</h1><p class="meta">That ${what} may have been renamed or removed. The <a href="contents.html">index</a> lists everything.</p>`);
+  page.insertAdjacentHTML("beforeend", `<h1>Nothing here</h1><p class="meta">That ${what} may have been renamed or removed. Everything is on the <a href="work.html">work page</a>.</p>`);
 }

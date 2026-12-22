@@ -118,17 +118,17 @@ export function buildIntro(scene, { site }, { reducedMotion = false } = {}) {
     return { position: new THREE.Vector3(c.x, c.y + 0.02, c.z + 0.12), target: c.clone(), fov: 26 };
   };
 
-  const resumeHref = linkOr(links.resume, "contents.html#resume");
+  const resumeHref = linkOr(links.resume, "work.html#resume");
   const artifacts = [
     {
       id: "intro-letter", kind: "about", stop: "rest", hit: letter.children[0], object: letter, handle: handles.letter,
       caption: "A letter: who I am",
-      page: "contents.html#about",
+      page: "work.html#about",
       panel: () => ({
         title: person.name,
         meta: `${person.school}. ${person.graduation}.`,
         body: person.bio[0],
-        actions: [{ label: "More about me", href: "contents.html#about", page: true }],
+        actions: [{ label: "More about me", href: "work.html#about", page: true }],
         sample: true,
       }),
     },

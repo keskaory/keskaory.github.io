@@ -138,13 +138,13 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   const artifacts = [
     inHand("letter", {
       id: "station-letter", hit: letterHit, object: letter, caption: "Read the letter",
-      panel: () => ({ title: person.name, meta: `${person.school}. ${person.graduation}.`, body: person.bio[0], actions: [{ label: "More about me", href: "contents.html#about", page: true }], sample: false }),
+      panel: () => ({ title: person.name, meta: `${person.school}. ${person.graduation}.`, body: person.bio[0], actions: [{ label: "More about me", href: "work.html#about", page: true }], sample: false }),
     }),
     inHand("ticket", {
       id: "station-ticket", hit: ticketHit, object: ticket, caption: "Open my resume",
       panel: () => ({
         title: "Resume", meta: links.resume ? "PDF" : "The PDF isn't linked yet.",
-        actions: [{ label: "Open the resume", href: linkOr(links.resume, "contents.html#resume"), page: !links.resume }], sample: !links.resume,
+        actions: [{ label: "Open the resume", href: linkOr(links.resume, "work.html#resume"), page: !links.resume }], sample: !links.resume,
       }),
     }),
     lookAt("map", V(0, 0, 0.9), "right", {

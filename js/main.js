@@ -45,7 +45,7 @@ function fillTitleCard(site) {
   if (email) contact.insertAdjacentHTML("beforeend", `<a href="mailto:${email}">${email}</a>`);
   if (linkedin) contact.insertAdjacentHTML("beforeend", `<a href="${linkedin}" target="_blank" rel="noopener">LinkedIn</a>`);
   if (!email && !linkedin) contact.remove();
-  const resume = linkOr(links.resume, "contents.html#resume");
+  const resume = linkOr(links.resume, "work.html#resume");
   document.querySelectorAll("[data-resume]").forEach(a => { a.href = resume; if (/\.pdf$/i.test(resume)) { a.target = "_blank"; a.rel = "noopener"; } });
 }
 
@@ -564,7 +564,7 @@ async function main() {
       interaction.setHits([a.reader.left, a.reader.right]);
       if (instant) { rig.set(shot); reader.open(a.reader); return; }
       rig.go(shot, PACE.read); // a little slower, so the camera follows the menu up rather than jumping to it
-      setTimeout(() => { if (selected === a && mode === "examine") reader.open(a.reader); }, reduced ? 0 : 750); // as it opens in your hands
+      setTimeout(() => { if (selected === a && mode === "examine") reader.open(a.reader, { focus: true }); }, reduced ? 0 : 750); // as it opens in your hands
       return;
     }
     $("#examine").dataset.side = shot.side || "right";

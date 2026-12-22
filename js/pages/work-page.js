@@ -1,4 +1,5 @@
-// contents.html: the whole site as plain links, for anyone in a hurry.
+// work.html: everything I've done on one page, for anyone in a hurry: what it was, what I did,
+// and the best result, each with a link to the longer version.
 // Built entirely from the content files.
 import { startPage, escapeHTML } from "./common.js";
 import { urls, linkOr } from "../lib/content.js";
@@ -14,6 +15,21 @@ if (ready) {
     linkOr(links.github, "") && `<a href="${escapeHTML(links.github)}" target="_blank" rel="noopener">GitHub</a>`,
   ].filter(Boolean);
 
+  // what and when on the left; what I did, how it came out and where to read more on the right
+  const entry = ({ href, title, role, sub, scan, links = [], more, image }) => `<article class="entry">
+      <div class="entry-head">
+        <h3><a href="${href}">${escapeHTML(title)}</a></h3>
+        ${role ? `<p>${escapeHTML(role)}</p>` : ""}
+        ${sub ? `<p>${escapeHTML(sub)}</p>` : ""}
+      </div>
+      <div class="entry-body">
+        <p>${escapeHTML(scan.did)}</p>
+        ${scan.result ? `<p class="entry-result">${escapeHTML(scan.result)}</p>` : ""}
+        ${image && image.image ? `<img src="${escapeHTML(image.image)}" alt="${escapeHTML(image.caption || "")}">` : ""}
+        <p class="entry-links">${[`<a href="${href}">${more}<span class="visually-hidden">: ${escapeHTML(title)}</span></a>`, ...links].filter(Boolean).join("")}</p>
+      </div>
+    </article>`;
+
   const resume = linkOr(links.resume, "");
   document.getElementById("page").insertAdjacentHTML("beforeend", `
     <p class="meta">${escapeHTML(person.school)}. ${escapeHTML(person.graduation)}.</p>
@@ -24,16 +40,15 @@ if (ready) {
     ${(person.bio || []).map(p => `<p>${escapeHTML(p)}</p>`).join("")}
 
     <h2 id="projects">Projects</h2>
-    <ul class="index-list">${projects.map(p => `<li>
-      <a href="${p.caseStudy ? urls.project(p.id) : `index.html#${encodeURIComponent(p.id)}`}">${escapeHTML(p.title)}</a>${sample(p.sample)}
-      <span class="index-sub">${escapeHTML(p.summary)} ${p.stack && p.stack.length ? `<span class="index-stack">${escapeHTML(p.stack.join(" · "))}</span>` : ""}</span>
-    </li>`).join("")}</ul>
+    ${projects.map(p => entry({
+      href: urls.project(p.id), title: p.title, sub: (p.stack || []).join(" · "), scan: p.scan || { did: p.summary },
+      links: [linkOr(p.github, "") && `<a href="${escapeHTML(p.github)}" target="_blank" rel="noopener">Code on GitHub</a>`], more: "Read the full story", image: p.preview,
+    })).join("")}
 
     <h2 id="experience">Experience</h2>
-    <ul class="index-list">${experience.map(e => `<li>
-      <a href="${urls.experience(e.id)}">${escapeHTML(e.organization)}</a>${sample(e.sample)}
-      <span class="index-sub">${escapeHTML(e.role)}, ${escapeHTML(e.dates)}</span>
-    </li>`).join("")}</ul>
+    ${experience.map(e => entry({
+      href: urls.experience(e.id), title: e.organization, role: e.role, sub: e.dates, scan: e.scan || { did: e.summary }, more: e.caseStudy ? "Read the full story" : "More on this",
+    })).join("")}
 
     <h2 id="beyond">Beyond the work</h2>
     ${Object.entries(collections || {}).filter(([k, c]) => !k.startsWith("_") && c && c.title && !c.sample).map(([, c]) => `
