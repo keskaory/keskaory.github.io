@@ -1,7 +1,7 @@
 // The note beside whatever you are holding. One template for every kind of
 // object: each artifact describes itself with a small panel model:
 //   { title, meta, body, facts: [{ label, value }], list: { heading, items },
-//     hint, actions: [{ label, href, page }], sample }
+//     hint, actions: [{ label, href, page }], sample, fixed (not something you've picked up) }
 // An action with `page: true` opens with the push-in transition; others are
 // ordinary links (GitHub opens in a new tab).
 import { escapeHTML } from "../lib/content.js";
@@ -23,7 +23,7 @@ export function createExaminePanel(el, { onPage, onBack, onInternal }) {
     // with no title there's nothing to read: only the way back, small and out of the way
     open(model = {}) {
       el.classList.toggle("wordless", !model.title);
-      back.textContent = model.title ? "Put it back" : "Back";
+      back.textContent = model.title && !model.fixed ? "Put it back" : "Back";
       setText(title, model.title);
       setText(meta, model.meta);
       setText(body, model.body);

@@ -1,5 +1,5 @@
-// What's outside the windows, painted: the street across from the restaurant, the rooftops
-// from home with the moon over them, and the town going by from the train.
+// What's outside the windows, painted: the street across from the noodle shop in the afternoon, the rooftops
+// from home with the moon over them, and the town going by from the train in the morning.
 import * as THREE from "three";
 import { seeded } from "./textures.js";
 
@@ -35,54 +35,74 @@ function facade(x, rand, px, top, w, bottom, base, { on = 0.45, cell = 34 } = {}
   }
 }
 
-// what's in a lit shop window, as shapes against the light
-function shop(x, rand, kind, x0, w) {
-  const dark = "rgba(92,34,52,0.72)", mid = "rgba(170,74,52,0.55)";
-  const lamp = lx => { x.fillStyle = dark; x.fillRect(lx - 1, 812, 2, 34); x.beginPath(); x.moveTo(lx - 20, 862); x.lineTo(lx + 20, 862); x.lineTo(lx + 7, 844); x.lineTo(lx - 7, 844); x.fill(); x.fillStyle = "#fff6d8"; x.beginPath(); x.ellipse(lx, 864, 11, 5, 0, 0, 7); x.fill(); };
-  const person = (cx, base, s, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, base - 74 * s, 15 * s, 0, 7); x.fill(); x.beginPath(); x.moveTo(cx - 30 * s, base); x.quadraticCurveTo(cx - 28 * s, base - 56 * s, cx, base - 58 * s); x.quadraticCurveTo(cx + 28 * s, base - 56 * s, cx + 30 * s, base); x.fill(); };
-  if (kind === 0) { // a counter, two people sitting at it
-    lamp(x0 + w * 0.22); lamp(x0 + w * 0.52); lamp(x0 + w * 0.82);
-    person(x0 + w * 0.28, 1000, 1, mid); person(x0 + w * 0.74, 1000, 0.92, mid); x.fillStyle = dark; x.fillRect(x0, 984, w, 58);
-  } else if (kind === 1) { // plants
-    for (let k = 0; k < 6; k++) { const cx = x0 + w * (0.1 + k * 0.16), h = 50 + rand() * 70; x.fillStyle = dark; x.fillRect(cx - 13, 1010, 26, 32); x.fillStyle = "rgba(52,74,58,0.8)"; for (let l = 0; l < 9; l++) { const a = -Math.PI / 2 + (rand() - 0.5) * 2.2; x.beginPath(); x.ellipse(cx + Math.cos(a) * h * 0.4, 1008 + Math.sin(a) * h * 0.5, h * 0.42, 8, a, 0, 7); x.fill(); } }
-  } else if (kind === 2) { // bottles and jars on two shelves
-    [908, 984].forEach(y => { x.fillStyle = dark; x.fillRect(x0 + 10, y, w - 20, 6); for (let bx = x0 + 20; bx < x0 + w - 30; bx += 15 + rand() * 14) { const h = 16 + rand() * 24; x.fillStyle = rand() < 0.5 ? dark : mid; x.beginPath(); x.roundRect(bx, y - h, 11, h, 3); x.fill(); x.fillRect(bx + 3, y - h - 6, 5, 7); } });
-    x.fillStyle = mid; x.fillRect(x0, 1016, w, 26);
-  } else { lamp(x0 + w * 0.5); person(x0 + w * 0.36, 1042, 1.35, dark); x.fillStyle = mid; x.fillRect(x0 + w * 0.56, 960, w * 0.4, 82); }
+// ---- across the road from the noodle shop, mid afternoon. The sun is behind these buildings, so
+// what faces us is in soft shade under a bright sky, roof edges lit, our own sunny side of the
+// street showing in their windows. `STREET` is what the picture covers, in metres.
+export const STREET = { w: 36, h: 12.5 };
+// a parked car, side on: x is its back bumper, y the ground, m pixels to a metre
+export function drawCar(x, px, y, m, col, { van = false, flip = false } = {}) {
+  x.save(); x.translate(px + (flip ? 4.4 * m : 0), y); x.scale(flip ? -m : m, -m);
+  const sh = x.createRadialGradient(2.2, 0, 0.2, 2.2, 0, 2.6); sh.addColorStop(0, "rgba(14,14,18,0.75)"); sh.addColorStop(1, "rgba(14,14,18,0)");
+  x.save(); x.scale(1, 0.09); x.fillStyle = sh; x.fillRect(-1, -3, 7, 6); x.restore();
+  const body = () => { x.beginPath(); x.moveTo(0.06, 0.34); x.quadraticCurveTo(0, 0.62, 0.05, 0.86);
+    if (van) { x.lineTo(0.1, 1.7); x.quadraticCurveTo(0.16, 1.84, 0.4, 1.85); x.lineTo(2.9, 1.83); x.quadraticCurveTo(3.15, 1.8, 3.4, 1.4); x.lineTo(3.7, 1.04); }
+    else { x.quadraticCurveTo(0.3, 0.98, 0.78, 0.98); x.quadraticCurveTo(1.15, 1.42, 1.5, 1.44); x.lineTo(2.35, 1.43); x.quadraticCurveTo(2.7, 1.4, 3.16, 0.98); }
+    x.quadraticCurveTo(4.1, 0.92, 4.3, 0.74); x.quadraticCurveTo(4.42, 0.55, 4.36, 0.32); x.lineTo(3.98, 0.24); x.lineTo(0.4, 0.24); x.closePath(); };
+  body(); x.fillStyle = col; x.fill(); x.save(); body(); x.clip();
+  const g = x.createLinearGradient(0, 1.9, 0, 0.2); [[0, "rgba(255,250,238,0.75)"], [van ? 0.08 : 0.3, "rgba(255,250,238,0.35)"], [0.5, "rgba(255,255,255,0.1)"], [0.55, "rgba(8,10,18,0.25)"], [1, "rgba(8,10,18,0.8)"]].forEach(([k, c2]) => g.addColorStop(k, c2)); x.fillStyle = g; x.fillRect(0, 0, 5, 2);
+  x.fillStyle = "rgba(255,248,232,0.5)"; x.fillRect(0, van ? 1.8 : 0.93, 4.4, 0.035); x.fillStyle = "rgba(0,0,0,0.3)"; x.fillRect(0.2, 0.5, 4, 0.02); [1.42, 2.35].forEach(d => x.fillRect(d, 0.32, 0.018, 0.62));
+  x.restore();
+  const glass = x.createLinearGradient(0, 1.8, 0, 0.95); glass.addColorStop(0, "#5d6a72"); glass.addColorStop(1, "#23282c"); x.fillStyle = glass; x.beginPath();
+  if (van) { x.moveTo(0.42, 1.12); x.lineTo(0.42, 1.68); x.lineTo(2.84, 1.67); x.quadraticCurveTo(3.0, 1.62, 3.4, 1.12); } else { x.moveTo(1.0, 1.0); x.quadraticCurveTo(1.3, 1.34, 1.55, 1.36); x.lineTo(2.3, 1.35); x.quadraticCurveTo(2.55, 1.32, 2.92, 1.0); }
+  x.closePath(); x.fill(); x.fillStyle = col; x.fillRect(1.86, 1.0, 0.07, van ? 0.72 : 0.42); if (van) x.fillRect(1.05, 1.1, 0.06, 0.62);
+  [0.86, 3.44].forEach(w => { x.fillStyle = "#101113"; x.beginPath(); x.arc(w, 0.33, 0.37, 0, 7); x.fill(); x.fillStyle = "#1c1d1f"; x.beginPath(); x.arc(w, 0.31, 0.31, 0, 7); x.fill(); x.fillStyle = "#54575a"; x.beginPath(); x.arc(w, 0.31, 0.18, 0, 7); x.fill(); x.fillStyle = "#2b2d30"; for (let k = 0; k < 5; k++) { const a = k * 1.257; x.beginPath(); x.arc(w + Math.cos(a) * 0.11, 0.31 + Math.sin(a) * 0.11, 0.045, 0, 7); x.fill(); } });
+  x.fillStyle = "#b8372a"; x.fillRect(0.03, 0.66, 0.1, 0.16); x.fillStyle = "#e9e4d4"; x.fillRect(4.14, 0.6, 0.18, 0.12);
+  x.restore();
 }
-
-// across the road from the restaurant: small shops under flats, awnings, a lamp, the wet road
 function street() {
-  const W = 2048, H = 1366, [c, x] = canvas(W, H), rand = seeded(2203);
-  x.fillStyle = vGrad(x, 0, H, [[0, "#141c52"], [0.45, "#3b2f74"], [0.7, "#7a4470"]]); x.fillRect(0, 0, W, H);
-  cloud(x, rand, 500, 120, 900, ["#2f3a82", "#24306f"]); cloud(x, rand, 1550, 190, 800, ["#46407f", "#33357a"]);
-  const cols = ["#2b3678", "#3a3476", "#263a72", "#443a74", "#2a2f6a"];
-  let px = -20, i = 0;
-  while (px < W) { const w = 210 + rand() * 170; facade(x, rand, px, 150 + rand() * 230, w, 760, cols[i++ % 5], { on: 0.5, cell: 44 }); px += w + 4; }
-  // shopfronts
-  px = -30; i = 0;
-  const aw = [["#d8483c", "#f3d9b0"], ["#2f8f86", "#d9efe0"], ["#e0a040", "#fff0cf"], ["#7a4aa0", "#ecdcf6"], ["#c8574a", "#ffe2c0"]];
-  while (px < W) {
-    const w = 270 + rand() * 120, open = i !== 2;
-    x.fillStyle = "#1b1f4c"; x.fillRect(px, 740, w, 330);
-    if (open) {
-      x.fillStyle = vGrad(x, 800, 1050, [[0, "#ffd48c"], [0.6, "#f5a45c"], [1, "#c9653e"]]); x.fillRect(px + 16, 812, w - 32, 230);
-      shop(x, rand, i % 4, px + 16, w - 32);
-      x.fillStyle = "#1b1f4c"; x.fillRect(px + w * 0.62, 812, 7, 230);
-      halo(x, px + w / 2, 930, 260, "rgba(255,150,70,0.55)", 0.7);
-    } else { x.fillStyle = "#39407c"; x.fillRect(px + 14, 800, w - 28, 250); x.fillStyle = "#2b316a"; for (let y = 806; y < 1050; y += 14) x.fillRect(px + 14, y, w - 28, 5); }
-    const [a, b] = aw[i % 5], n = 9;
-    for (let k = 0; k < n; k++) { x.fillStyle = k % 2 ? b : a; x.beginPath(); const s = w / n; x.moveTo(px + k * s, 742); x.lineTo(px + (k + 1) * s, 742); x.lineTo(px + (k + 1) * s + 4, 806); x.arc(px + (k + 0.5) * s + 2, 806, s / 2, 0, Math.PI); x.closePath(); x.fill(); }
-    x.fillStyle = "rgba(20,16,70,0.28)"; x.fillRect(px, 742, w, 80);
-    px += w + 8; i++;
+  const m = 2048 / STREET.w, W = 2048, H = Math.round(STREET.h * m), [c, x] = canvas(W, H), rand = seeded(2203), Y = y => H - y * m;
+  x.fillStyle = vGrad(x, 0, H, [[0, "#9fc3d8"], [0.35, "#cbdcdc"], [0.62, "#f6e8cd"], [1, "#fbe3ba"]]); x.fillRect(0, 0, W, H);
+  x.filter = "blur(9px)"; for (let i = 0; i < 46; i++) { x.fillStyle = `rgba(255,250,240,${0.15 + rand() * 0.3})`; x.beginPath(); x.ellipse(rand() * W, 10 + rand() * H * 0.42, 60 + rand() * 170, 6 + rand() * 16, 0, 0, 7); x.fill(); } x.filter = "none";
+  const leaves = (cx, cy, r, lit) => { for (let i = 0; i < 620; i++) { const a = rand() * 6.3, k = Math.sqrt(rand()) * r, u = Math.sin(a) * k, t = Math.pow(0.5 - u / r * 0.5, 1.3), v = 46 + t * 62 * lit + rand() * 26; x.fillStyle = `rgba(${v * 0.98},${v * 1.18},${v * 0.52},0.8)`; x.beginPath(); x.ellipse(cx + Math.cos(a) * k * 1.15, cy + u, 2 + rand() * 6, 1.6 + rand() * 4, a * 3, 0, 7); x.fill(); } };
+  for (let i = 0; i < 12; i++) leaves(rand() * W, Y(6.4 + rand() * 1.6), (0.9 + rand() * 1.2) * m, 1.25); // trees behind the roofs
+  const walls = ["#b98f6d", "#a9a28c", "#7f9a92", "#c0a47c", "#9b6a55", "#b7aa94", "#8d8f86"], cloths = ["#2f6a5c", "#a33c2c", "#c08a36", "#41617a", "#7a3b33"];
+  for (let px = -60, i = 0; px < W; i++) {
+    const w = (4.6 + rand() * 2.6) * m, h = 6.2 + rand() * 1.9, top = Y(h), wall = walls[i % 7];
+    x.fillStyle = wall; x.fillRect(px, top, w, H - top);
+    x.fillStyle = vGrad(x, top, H, [[0, "rgba(120,140,160,0.12)"], [0.5, "rgba(30,34,48,0.18)"], [1, "rgba(22,24,34,0.42)"]]); x.fillRect(px, top, w, H - top);
+    for (let k = 0; k < 16; k++) { x.fillStyle = `rgba(40,34,30,${rand() * 0.1})`; x.fillRect(px + rand() * w, top + rand() * 60, 2 + rand() * 6, 40 + rand() * 160); } // rain-marked
+    x.fillStyle = wall; x.fillRect(px - 3, top - 5, w + 6, 13); x.fillStyle = "rgba(255,240,208,0.95)"; x.fillRect(px - 3, top - 8, w + 6, 4); x.fillStyle = "rgba(20,20,30,0.3)"; x.fillRect(px, top + 8, w, 5);
+    // flats upstairs: sash windows, some with a curtain, sky in the glass, an air conditioner or two
+    const n = Math.floor(w / (1.5 * m)), gap = w / n;
+    for (let k = 0; k < n; k++) {
+      const wx = px + gap * (k + 0.5) - 0.42 * m, wy = Y(5.35), ww = 0.84 * m, wh = 1.45 * m;
+      x.fillStyle = "rgba(240,232,214,0.75)"; x.fillRect(wx - 4, wy - 4, ww + 8, wh + 9); x.fillStyle = vGrad(x, wy, wy + wh, [[0, "#8ea0a6"], [0.5, "#56636a"], [1, "#343b40"]]); x.fillRect(wx, wy, ww, wh);
+      if (rand() < 0.6) { x.fillStyle = ["rgba(236,226,204,0.8)", "rgba(196,150,110,0.7)", "rgba(170,186,180,0.75)"][Math.floor(rand() * 3)]; const cw = ww * (0.25 + rand() * 0.3); x.fillRect(wx, wy, cw, wh); x.fillRect(wx + ww - cw * 0.7, wy, cw * 0.7, wh); }
+      x.fillStyle = "rgba(240,232,214,0.85)"; x.fillRect(wx, wy + wh * 0.48, ww, 3);
+      if (rand() < 0.22) { x.fillStyle = "#c9c5b8"; x.fillRect(wx + 5, wy + wh - 20, ww - 10, 22); x.fillStyle = "rgba(40,40,44,0.5)"; for (let l = 0; l < 5; l++) x.fillRect(wx + 8, wy + wh - 16 + l * 4, ww - 16, 1.4); }
+    }
+    // the shop at street level
+    const sy = Y(3.0), shut = i % 5 === 3;
+    x.fillStyle = "rgba(34,34,38,0.85)"; x.fillRect(px + 10, sy, w - 20, H - sy);
+    x.fillStyle = ["#d9cdb2", "#3d5a52", "#8f3a2c", "#d3c39c", "#38495a"][i % 5]; x.fillRect(px + 6, Y(3.5), w - 12, 0.5 * m); // a sign, too far off and out of focus to read
+    x.fillStyle = i % 5 === 0 || i % 5 === 3 ? "rgba(120,40,30,0.7)" : "rgba(244,234,208,0.75)"; for (let q = px + w * 0.2; q < px + w * 0.78; q += 15) x.fillRect(q, Y(3.36), 9 + rand() * 3, 0.24 * m);
+    if (shut) { x.fillStyle = "#83877f"; x.fillRect(px + 14, sy + 4, w - 28, H); x.fillStyle = "rgba(20,20,24,0.28)"; for (let y = sy + 8; y < H; y += 6) x.fillRect(px + 14, y, w - 28, 2); }
+    else {
+      const gx = px + 18, gw = w - 36, gy = Y(2.6); x.fillStyle = vGrad(x, gy, H, [[0, "#6f6a5c"], [0.35, "#8d7a5a"], [0.6, "#4e463c"], [1, "#26241f"]]); x.fillRect(gx, gy, gw, H);
+      for (let k = 0; k < 24; k++) { x.fillStyle = `rgba(${["250,226,170", "190,90,60", "90,130,110", "40,36,34", "232,214,180"][Math.floor(rand() * 5)]},${0.2 + rand() * 0.4})`; const b = 5 + rand() * 24; x.fillRect(gx + rand() * (gw - b), Y(0.8 + rand() * 1.4), b, 6 + rand() * 26); }
+      x.fillStyle = "rgba(255,238,200,0.2)"; x.beginPath(); x.moveTo(gx + gw * 0.2, gy); x.lineTo(gx + gw * 0.5, gy); x.lineTo(gx + gw * 0.3, H); x.lineTo(gx, H); x.fill();
+      x.fillStyle = "#2c2d30"; [0, 0.36, 0.7, 1].forEach(k => x.fillRect(gx + gw * k - 3, gy, 6, H));
+      const cy = Y(2.95); x.fillStyle = cloths[i % 5]; x.beginPath(); x.moveTo(px + 12, cy); x.lineTo(px + w - 12, cy); x.lineTo(px + w, Y(2.32)); x.lineTo(px, Y(2.32)); x.fill();
+      x.fillStyle = "rgba(255,244,214,0.3)"; x.fillRect(px + 10, cy, w - 20, 6); x.fillStyle = "rgba(0,0,0,0.28)"; x.fillRect(px, Y(2.36), w, 0.16 * m);
+    }
+    x.fillStyle = "rgba(24,24,32,0.55)"; x.fillRect(px + w - 3, top, 5, H);
+    px += w + 2;
   }
-  // pavement and wet road, holding the lights upside down
-  x.fillStyle = "#4a3f74"; x.fillRect(0, 1062, W, 44);
-  x.save(); x.beginPath(); x.rect(0, 1106, W, H); x.clip(); x.translate(0, 2212); x.scale(1, -1); x.globalAlpha = 0.85; x.filter = "blur(5px)"; x.drawImage(c, 0, 0); x.restore();
-  x.fillStyle = "rgba(20,22,80,0.42)"; x.fillRect(0, 1106, W, H);
-  for (let k = 0; k < 90; k++) { x.fillStyle = `rgba(${rand() < 0.5 ? "20,24,84" : "255,200,150"},${0.1 + rand() * 0.18})`; x.fillRect(rand() * W, 1112 + rand() * 250, 60 + rand() * 260, 2 + rand() * 5); }
-  // two street lamps
-  [[620, 470], [1500, 450]].forEach(([lx, ly]) => { x.fillStyle = "#121744"; x.fillRect(lx, ly, 12, 1075 - ly); x.fillRect(lx - 70, ly, 80, 9); x.fillStyle = "#fff4d2"; x.beginPath(); x.ellipse(lx - 60, ly + 16, 26, 13, 0, 0, 7); x.fill(); halo(x, lx - 60, ly + 20, 230, "rgba(255,214,140,0.8)", 0.8); });
+  // street trees and what's parked under them
+  [330, 1010, 1660].forEach((tx, k) => { x.strokeStyle = "#4b4038"; x.lineWidth = 9; x.beginPath(); x.moveTo(tx, H); x.quadraticCurveTo(tx + 6, Y(1.8), tx - 4 + k * 5, Y(3.3)); x.stroke(); for (let q = 0; q < 6; q++) leaves(tx + (rand() - 0.5) * 2.2 * m, Y(3.7 + rand() * 1.8), (0.75 + rand() * 0.5) * m, 1.7); });
+  x.fillStyle = "#6f685e"; x.fillRect(0, Y(0.16), W, 0.16 * m);
+  [[60, "#8c2f26"], [470, "#c9c7bd", { van: true }], [800, "#36566b", { flip: true }], [1150, "#d8d2bf"], [1440, "#4c5a4a", { van: true, flip: true }], [1770, "#97423a", { flip: true }]].forEach(([p, col, o]) => drawCar(x, p, H - 2, m, col, o));
+  x.fillStyle = "rgba(255,226,176,0.1)"; x.fillRect(0, 0, W, H); // afternoon haze
   return c;
 }
 
@@ -107,15 +127,34 @@ function rooftops() {
   return c;
 }
 
-// from the train: the town at a distance, low blocks and trees, wrapped by mirroring
+// from the train in the morning: hills in haze, roofs, trees and blocks, the light coming from
+// behind them. Mirrored end to end.
 function passing() {
   const W = 2048, H = 512, [c, x] = canvas(W, H), rand = seeded(2417);
-  x.fillStyle = vGrad(x, 0, H, [[0, "#141f5c"], [0.45, "#3a3f8c"], [0.72, "#a05c86"], [0.86, "#5a3a70"]]); x.fillRect(0, 0, W, H);
-  cloud(x, rand, 500, 90, 800, ["#4c57a4", "#333f8c"]); cloud(x, rand, 1500, 140, 900, ["#6a5ca0", "#454a96"]);
-  x.fillStyle = "#383f86"; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 12) x.lineTo(i, 270 - Math.sin(i * 0.006) * 40 - Math.sin(i * 0.017 + 2) * 16); x.lineTo(W, H); x.fill();
-  for (let i = 0; i < 160; i++) { x.fillStyle = "#ffcf8c"; x.globalAlpha = 0.4 + rand() * 0.6; x.fillRect(rand() * W, 280 + rand() * 90, 4, 4); } x.globalAlpha = 1;
-  for (let i = 0, px = -20; px < W; i++) { const w = 80 + rand() * 130; facade(x, rand, px, 270 + rand() * 130, w, H, ["#232d70", "#2c2f74", "#1c2560"][i % 3], { on: 0.42, cell: 24 }); px += w + rand() * 30; }
-  for (let i = 0; i < 9; i++) halo(x, rand() * W, 400 + rand() * 60, 90, ["rgba(255,180,90,0.9)", "rgba(255,110,80,0.8)", "rgba(110,220,220,0.7)"][i % 3], 0.7);
+  x.fillStyle = vGrad(x, 0, H, [[0, "#7f9db4"], [0.3, "#b4c0c2"], [0.55, "#ecd2b0"], [0.7, "#f2c79a"]]); x.fillRect(0, 0, W, H);
+  // cloud: soft streaks, warm underneath
+  x.filter = "blur(7px)";
+  for (let i = 0; i < 90; i++) { const y = 20 + rand() * 210; x.fillStyle = rand() < 0.5 ? `rgba(255,232,206,${0.12 + rand() * 0.2})` : `rgba(120,140,158,${0.08 + rand() * 0.14})`; x.beginPath(); x.ellipse(rand() * W, y, 60 + rand() * 170, 4 + rand() * 11, 0, 0, 7); x.fill(); }
+  x.filter = "none";
+  [["#aeb0b2", 262, 34, 0.005], ["#929ca0", 292, 26, 0.009]].forEach(([col, y, a, f], k) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 8) x.lineTo(i, y - Math.sin(i * f + k * 2) * a - Math.sin(i * f * 3.1 + 1) * a * 0.3 - rand() * 2); x.lineTo(W, H); x.fill(); });
+  const foliage = (cx, cy, r, dark) => { for (let i = 0; i < 190; i++) { const a = rand() * 6.3, k = Math.sqrt(rand()) * r, up = Math.sin(a) * k, t = 0.5 - up / r * 0.5; x.fillStyle = `rgba(${dark + t * 46 + rand() * 14},${dark + 10 + t * 42 + rand() * 14},${dark + 4 + t * 18},0.75)`; x.beginPath(); x.ellipse(cx + Math.cos(a) * k * 1.2, cy + up, 2 + rand() * 6, 2 + rand() * 4, a, 0, 7); x.fill(); } };
+  for (let row = 0; row < 3; row++) {
+    const near = row / 2, y0 = 330 + row * 46;
+    for (let px = -40; px < W;) {
+      const w = 70 + rand() * 110 + row * 30, h = 26 + rand() * 40 + (rand() < 0.22 ? 60 : 0), top = y0 - h, v = 150 - near * 52 + rand() * 16, warm = rand() * 16;
+      if (rand() < 0.2) { foliage(px + w / 2, y0 - 14, 40 + row * 10, 78 - row * 18); px += w * 0.8; continue; }
+      x.fillStyle = `rgb(${v + warm},${v},${v - warm * 0.6})`; x.fillRect(px, top, w, H - top);
+      if (h < 62) { x.fillStyle = `rgb(${v - 34},${v - 38},${v - 38})`; x.beginPath(); x.moveTo(px - 6, top + 3); x.lineTo(px + w * 0.18, top - 20); x.lineTo(px + w * 0.82, top - 20); x.lineTo(px + w + 6, top + 3); x.fill(); x.fillStyle = "rgba(255,226,186,0.85)"; x.fillRect(px + w * 0.18, top - 21.5, w * 0.64, 2.2); }
+      else { x.fillStyle = "rgba(255,226,186,0.85)"; x.fillRect(px, top - 1, w, 2.2); }
+      for (let wy = top + 12; wy < H; wy += 24) for (let wx = px + 10; wx < px + w - 14; wx += 22) { x.fillStyle = rand() < 0.07 ? "#f6cf92" : `rgba(${v - 62},${v - 52},${v - 38},0.8)`; x.fillRect(wx, wy, 10, 13); }
+      px += w + rand() * 16;
+      if (rand() < 0.45) foliage(px, y0 + 4, 22 + rand() * 20 + row * 8, 74 - row * 18);
+    }
+    x.fillStyle = `rgba(236,206,174,${0.26 - row * 0.09})`; x.fillRect(0, 220, W, H); // haze between the rows
+  }
+  // lineside poles and their wires
+  x.strokeStyle = "rgba(60,62,66,0.75)"; x.lineWidth = 1.6;
+  for (let px = 120; px < W; px += 512) { x.fillStyle = "#4c4d50"; x.fillRect(px, 130, 7, H); x.fillRect(px - 32, 150, 71, 4); x.fillRect(px - 24, 172, 55, 3); [152, 173].forEach((y, k) => [-26, 30].forEach(o => { x.beginPath(); x.moveTo(px + o, y); x.quadraticCurveTo(px + o + 256, y + 26 + k * 6, px + o + 512, y); x.stroke(); })); }
   return c;
 }
 

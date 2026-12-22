@@ -7,11 +7,11 @@ import { pickQuality } from "../core/renderer.js";
 
 // how wide the scanned patch is in metres; `neutral` ones were made grey (mean 200) to be tinted;
 // `shine` is an even roughness where a map of it (`rough`) wouldn't show;
-// `smooth` ones have no relief worth drawing
+// `smooth` ones have no relief worth drawing; `mean` is how bright a dark one is on average
 const SCANS = {
   plaster: { size: 2, neutral: true, shine: 0.92 }, floor: { size: 1.7, rough: true }, veneer: { size: 1, smooth: true, neutral: true, shine: 0.57 }, walnut: { size: 1, smooth: true, neutral: true, shine: 0.6 },
   tatami: { size: 1.8 }, linen: { size: 0.27, neutral: true }, jersey: { size: 0.264, smooth: true, neutral: true }, waffle: { size: 0.28, neutral: true }, denim: { size: 0.27, neutral: true },
-  wool: { size: 0.27, neutral: true }, leather: { size: 0.4, neutral: true, rough: true }, booth: { size: 0.3, rough: true }, concrete: { size: 3, rough: true }, asphalt: { size: 3, rough: true },
+  wool: { size: 0.27, neutral: true }, leather: { size: 0.4, neutral: true, rough: true }, booth: { size: 0.3, rough: true }, concrete: { size: 3, rough: true, mean: 0.0915 }, asphalt: { size: 3, rough: true, mean: 0.107 },
 };
 const NEUTRAL = new THREE.Color().setRGB(200 / 255, 0, 0, THREE.SRGBColorSpace).r;
 const small = pickQuality() === "low"; // phones get them at half size
@@ -36,7 +36,8 @@ function file(name, stand, srgb) {
 }
 
 // a material made from a scan. `color` is the colour it should come out; `relief` how deep the surface reads.
-export function scanned(name, { color, relief = 1, rough = 1, scale = 1, soft = false, ...rest } = {}) {
+// `exact`: for the dark scans, brighten so `color` is what comes out rather than a tint on top
+export function scanned(name, { color, relief = 1, rough = 1, scale = 1, soft = false, exact = false, ...rest } = {}) {
   const s = SCANS[name];
   const dress = t => { t.repeat.setScalar(1 / (s.size * scale)); return t; };
   const m = new THREE.MeshStandardMaterial({
@@ -45,7 +46,7 @@ export function scanned(name, { color, relief = 1, rough = 1, scale = 1, soft = 
   });
   if (!s.smooth) { m.normalMap = dress(file(`${name}-n`, "rgb(128,128,255)", false)); m.normalScale.setScalar(relief); }
   if (s.rough) m.roughnessMap = dress(file(`${name}-r`, "rgb(150,150,150)", false));
-  if (color) { m.color.set(color); if (s.neutral) m.color.multiplyScalar(1 / NEUTRAL); }
+  if (color) { m.color.set(color); if (s.neutral) m.color.multiplyScalar(1 / NEUTRAL); else if (exact) m.color.multiplyScalar(1 / s.mean); }
   if (name === "plaster") m.defines.MATTE = "";
   if (soft) m.defines.SOFT_CLOTH = "";
   m.userData.scan = name;

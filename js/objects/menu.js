@@ -344,7 +344,7 @@ export function createMenu(content) {
       map, roughness: 0.85, color: new THREE.Color(0.9, 0.9, 0.9), clearcoat: 0.3, clearcoatRoughness: 0.45, side, // a soft sheen, not a glare over the type
     });
     // the pages carry some warm light of their own, so they read as cream paper whatever the room is doing
-    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.66, 0.55, 0.38 );"); };
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.72, 0.64, 0.5 );"); };
     return m;
   };
   const textures = spreads.map(s => s.pages.map(tex));
@@ -367,7 +367,7 @@ export function createMenu(content) {
 
   // closed: the binder, cover up
   const closed = new THREE.Group();
-  const block = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.012, PH), [vinyl, vinyl, new THREE.MeshPhysicalMaterial({ map: coverTex, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.4 }), vinyl, vinyl, vinyl]);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.012, PH), [vinyl, vinyl, new THREE.MeshPhysicalMaterial({ map: coverTex, roughness: 0.62, clearcoat: 0.16, clearcoatRoughness: 0.4, envMapIntensity: 0.6 }), vinyl, vinyl, vinyl]);
   block.position.y = 0.006;
   block.castShadow = block.receiveShadow = true;
   closed.add(block);

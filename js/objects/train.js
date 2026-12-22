@@ -1,8 +1,8 @@
-// The last train on the K line: stainless cars with a red stripe. The
+// The K train, in the morning: stainless cars with a red stripe. The
 // windows are real openings onto a lit, empty interior: bench seats with
 // dividers, poles and hand straps, ceiling diffusers whose light falls off down
 // the walls, the line strip over the doors, and past it all the far windows
-// with rain on them and the night outside. The doors slide.
+// with last night's rain drying on them and the town in the sun. The doors slide.
 //
 // Built facing -x (the cab at x = 0, the cars running back along +x), its
 // platform side at z = -1.45 from the train's centre line, floor at y = 0.
@@ -57,30 +57,31 @@ function texture(c, srgb = true) {
 // windows, doors set back in dark frames. Alongside the colour it draws a normal
 // map (the ribs and seams catch the light), the alpha that opens windows and
 // doorways, the emissive door lamps, and the pools the lit windows throw on the platform.
-function carSide(seed) {
-  const rand = seeded(seed);
+function carSide(seed, sharp = 1) {
+  const rand = seeded(seed), canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w * sharp; c.height = h * sharp; const x = c.getContext("2d"); x.scale(sharp, sharp); return [c, x]; };
   const [c, ctx] = canvas(W, H);
   const [a, ax] = canvas(W, H);
   const [e, ex] = canvas(W, H);
   const [wn, wx] = canvas(W, H);
   const [n, nx] = canvas(W, H);
+  const [m, mx] = canvas(W, H); mx.fillStyle = "#fff"; mx.fillRect(0, 0, W, H); // what's bare metal (paint and rubber aren't)
   wx.fillStyle = "#fff"; wx.fillRect(0, 0, W, H);
   ax.fillStyle = "#fff"; ax.fillRect(0, 0, W, H);
   ex.fillStyle = "#000"; ex.fillRect(0, 0, W, H);
   nx.fillStyle = "rgb(128,128,255)"; nx.fillRect(0, 0, W, H);
   // stainless, brushed along the car's length, a little darker toward the sill
   const body = ctx.createLinearGradient(0, 0, 0, H);
-  body.addColorStop(0, "#c3c6c4"); body.addColorStop(0.55, "#aeb2b1"); body.addColorStop(1, "#8d9191");
+  body.addColorStop(0, "#c9c8c4"); body.addColorStop(0.55, "#bdbcb8"); body.addColorStop(1, "#9c9890");
   ctx.fillStyle = body;
   ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 2200; i++) { ctx.fillStyle = `rgba(${rand() < 0.5 ? "255,255,255" : "0,0,0"},${rand() * 0.045})`; ctx.fillRect(rand() * W, rand() * H, 30 + rand() * 160, 1); }
+  for (let i = 0; i < 5000; i++) { ctx.fillStyle = `rgba(${rand() < 0.5 ? "255,255,255" : "0,0,0"},${rand() * 0.04})`; ctx.fillRect(rand() * W, rand() * H, 30 + rand() * 160, 0.5); }
   // panel seams: a dark line and a raised edge in the normal map
   for (let x = 0; x < W; x += 1.6 * PX) {
     ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.fillRect(x, 0, 2, H);
     nx.fillStyle = "rgb(90,128,255)"; nx.fillRect(x - 1, 0, 1, H); nx.fillStyle = "rgb(166,128,255)"; nx.fillRect(x + 2, 0, 1, H);
   }
   // the red band under the roof, with a thin dark line beneath it
-  ctx.fillStyle = "#a8221b"; ctx.fillRect(0, y2c(2.5), W, y2c(2.22) - y2c(2.5));
+  ctx.fillStyle = "#a3241c"; ctx.fillRect(0, y2c(2.5), W, y2c(2.22) - y2c(2.5)); mx.fillStyle = "#000"; mx.fillRect(0, y2c(2.5), W, y2c(2.22) - y2c(2.5));
   ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fillRect(0, y2c(2.5), W, 2);
   ctx.fillStyle = "#2a2c2c"; ctx.fillRect(0, y2c(2.22), W, 4);
   // ribbed lower panels: each rib a highlight over a shadow, and a slope in the normal map
@@ -91,21 +92,29 @@ function carSide(seed) {
     nx.fillStyle = "rgb(128,84,255)"; nx.fillRect(0, y + 4, W, 3);
   }
   ctx.fillStyle = "#3a3d3d"; ctx.fillRect(0, y2c(0.82), W, 4); // the rubbing strip above the ribs
+  // what the weather leaves: brake dust up from the sill, runs from under the band and the windows
+  const dust = ctx.createLinearGradient(0, y2c(0.75), 0, H); dust.addColorStop(0, "rgba(78,62,46,0)"); dust.addColorStop(1, "rgba(66,52,40,0.5)");
+  ctx.fillStyle = dust; ctx.fillRect(0, y2c(0.75), W, H);
+  for (let i = 0; i < 260; i++) { const x = rand() * W, y = rand() < 0.5 ? y2c(2.2) : y2c(0.82), h = 12 + rand() * 60, g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgba(60,52,44,${0.05 + rand() * 0.14})`); g.addColorStop(1, "rgba(60,52,44,0)"); ctx.fillStyle = g; ctx.fillRect(x, y, 0.8 + rand() * 2.6, h); }
   const doors = DOORS.map(d => (d + CAR / 2) * PX);
   const dw = DOOR_W * PX;
+  // the car's number beside the end doors, small, and the line's badge by each doorway
+  ctx.fillStyle = "#2b2d2d"; ctx.font = '600 13px "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = "center";
+  [0.075, 0.925].forEach(u => ctx.fillText(String(1100 + seed), u * W, y2c(2.03)));
+  doors.forEach(d => { const bx = d + dw / 2 + 0.17 * PX, by = y2c(1.6); mx.fillStyle = "#000"; [ctx, mx].forEach((t, i) => { if (!i) t.fillStyle = "#b3261e"; t.beginPath(); t.arc(bx, by, 9.5, 0, 7); t.fill(); }); ctx.fillStyle = "#fff"; ctx.font = '700 12.5px "Helvetica Neue", Arial, sans-serif'; ctx.fillText("K", bx, by + 4.4); });
   const winTop = y2c(WIN_TOP), winBot = y2c(WIN_BOT);
   const windows = windowLayout();
   windows.forEach(([k, w]) => {
     // a thick black rubber gasket, with a shadow on the steel below it where the window is set in
     ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.roundRect(k - 9, winTop - 6, w + 18, winBot - winTop + 18, 16); ctx.fill();
-    ctx.fillStyle = "#121414"; ctx.beginPath(); ctx.roundRect(k - 8, winTop - 8, w + 16, winBot - winTop + 16, 16); ctx.fill();
+    ctx.fillStyle = "#121414"; mx.fillStyle = "#000"; [ctx, mx].forEach(t => { t.beginPath(); t.roundRect(k - 6, winTop - 6, w + 12, winBot - winTop + 12, 15); t.fill(); });
     nx.fillStyle = "rgb(128,100,255)"; nx.beginPath(); nx.roundRect(k - 8, winBot + 4, w + 16, 6, 3); nx.fill();
     [ax, wx].forEach(t => { t.fillStyle = "#000"; t.beginPath(); t.roundRect(k, winTop, w, winBot - winTop, 11); t.fill(); });
   });
   doors.forEach(d => {
     const top = y2c(DOOR_H + 0.02);
     // the doorway's dark frame, a sill plate at the foot
-    ctx.fillStyle = "#1d2020"; ctx.fillRect(d - dw / 2 - 12, top - 12, dw + 24, y2c(0) - top + 12);
+    ctx.fillStyle = "#1d2020"; mx.fillStyle = "#000"; [ctx, mx].forEach(t => t.fillRect(d - dw / 2 - 8, top - 8, dw + 16, y2c(0) - top + 8));
     ctx.fillStyle = "#8c9090"; ctx.fillRect(d - dw / 2 - 12, y2c(0.03), dw + 24, 4);
     nx.fillStyle = "rgb(84,128,255)"; nx.fillRect(d - dw / 2 - 12, top, 4, y2c(0) - top);
     nx.fillStyle = "rgb(172,128,255)"; nx.fillRect(d + dw / 2 + 8, top, 4, y2c(0) - top);
@@ -113,52 +122,53 @@ function carSide(seed) {
     [ctx, ex].forEach(t => { t.fillStyle = "#ffb347"; t.fillRect(d - 9, y2c(2.12), 18, 7); });
   });
   doors.forEach(d => [-1, 1].forEach(sg => { wx.fillStyle = "#000"; wx.beginPath(); wx.roundRect(d + sg * dw * 0.25 - 0.17 * PX, y2c(1.85), 0.34 * PX, y2c(1.02) - y2c(1.85), 8); wx.fill(); }));
-  // the light the windows and open doorways throw down onto the platform: soft trapezoids,
-  // brightest at the edge and spreading as they fall away (drawn mirrored to match the car)
-  const [p, px] = canvas(1024, 256);
-  const sx = 1024 / W;
-  px.filter = "blur(4px)"; // soft edges, but the dark between windows survives
-  const pool = (x0, w, strength) => {
-    const xa = (W - x0 - w) * sx, wa = w * sx;
-    const g = px.createLinearGradient(0, 256, 0, 0);
-    g.addColorStop(0, `rgba(255,255,255,${strength})`); g.addColorStop(1, "rgba(255,255,255,0)");
-    px.fillStyle = g;
-    px.beginPath(); px.moveTo(xa + 4, 256); px.lineTo(xa + wa - 4, 256); px.lineTo(xa + wa * 1.08, 0); px.lineTo(xa - wa * 0.08, 0); px.closePath(); px.fill();
-  };
-  windows.forEach(([k, w]) => pool(k, w, 0.7));
-  doors.forEach(d => pool(d - dw / 2, dw, 1));
-  const pools = new THREE.CanvasTexture(p);
-  pools.colorSpace = THREE.SRGBColorSpace;
   const normal = new THREE.CanvasTexture(n);
   normal.anisotropy = 8;
-  return { map: texture(c), alphaMap: texture(a, false), emissiveMap: texture(e), windowMask: texture(wn, false), normalMap: normal, pools };
+  return { map: texture(c), alphaMap: texture(a, false), emissiveMap: texture(e), windowMask: texture(wn, false), normalMap: normal, metalnessMap: texture(m, false) };
 }
 
 // a door leaf: brushed steel with a tall window
 function doorLeaf() {
-  const [c, ctx] = canvas(128, 400);
-  const [a, ax] = canvas(128, 400);
-  ctx.fillStyle = "#9a9f9f"; ctx.fillRect(0, 0, 128, 400);
-  ctx.strokeStyle = "#5c6262"; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 124, 396);
+  const [c, ctx] = canvas(256, 800);
+  const [a, ax] = canvas(256, 800); ctx.scale(2, 2); ax.scale(2, 2);
+  ctx.fillStyle = "#b4b4b0"; ctx.fillRect(0, 0, 128, 400);
+  { const rand = seeded(61); for (let i = 0; i < 900; i++) { ctx.fillStyle = `rgba(${rand() < 0.5 ? "255,255,255" : "0,0,0"},${rand() * 0.06})`; ctx.fillRect(rand() * 128, rand() * 400, 0.5, 20 + rand() * 90); } const g = ctx.createLinearGradient(0, 260, 0, 400); g.addColorStop(0, "rgba(70,58,46,0)"); g.addColorStop(1, "rgba(70,58,46,0.4)"); ctx.fillStyle = g; ctx.fillRect(0, 260, 128, 140); }
+  ctx.strokeStyle = "#54585a"; ctx.lineWidth = 2.5; ctx.strokeRect(2, 2, 124, 396);
   ctx.fillStyle = "#2a2e2e"; ctx.beginPath(); ctx.roundRect(26, 40, 76, 170, 10); ctx.fill();
   ax.fillStyle = "#fff"; ax.fillRect(0, 0, 128, 400);
   ax.fillStyle = "#000"; ax.beginPath(); ax.roundRect(30, 44, 68, 162, 8); ax.fill();
   return { map: texture(c), alphaMap: texture(a, false) };
 }
 
-function cabFace() {
-  const [c, ctx] = canvas(296, 320);
-  const [e, ex] = canvas(296, 320);
-  ex.fillStyle = "#000"; ex.fillRect(0, 0, 296, 320);
-  ctx.fillStyle = "#a6abab"; ctx.fillRect(0, 0, 296, 320);
-  ctx.fillStyle = "#b8231f"; ctx.fillRect(0, y2c(0.78), 296, y2c(0.62) - y2c(0.78));
-  const g = ctx.createLinearGradient(0, y2c(2.3), 0, y2c(1.0));
-  g.addColorStop(0, "#151b1b"); g.addColorStop(1, "#253131");
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.roundRect(22, y2c(2.35), 252, y2c(1.05) - y2c(2.35), 14); ctx.fill();
-  [[52, y2c(0.42)], [244, y2c(0.42)]].forEach(([x, y]) => [ctx, ex].forEach(t => { t.fillStyle = "#ffffff"; t.beginPath(); t.arc(x, y, 13, 0, Math.PI * 2); t.fill(); }));
-  [[40, y2c(2.5)], [256, y2c(2.5)]].forEach(([x, y]) => [ctx, ex].forEach(t => { t.fillStyle = "#ffb347"; t.beginPath(); t.arc(x, y, 6, 0, Math.PI * 2); t.fill(); }));
-  return { map: texture(c), emissiveMap: texture(e) };
+// the cab: steel panels, a raked black windscreen with its wipers, the line and destination lit
+// above it, lamps in dark surrounds, a red band, road dirt low down
+function cabFace(destination) {
+  const Q = 3, rand = seeded(67), [c, ctx] = canvas(296 * Q, 320 * Q), [e, ex] = canvas(296 * Q, 320 * Q), [m, mx] = canvas(296, 320);
+  [ctx, ex].forEach(t => t.scale(Q, Q));
+  ex.fillStyle = "#000"; ex.fillRect(0, 0, 296, 320); mx.fillStyle = "#fff"; mx.fillRect(0, 0, 296, 320);
+  const body = ctx.createLinearGradient(0, 0, 0, 320); body.addColorStop(0, "#bebdb9"); body.addColorStop(1, "#98948c"); ctx.fillStyle = body; ctx.fillRect(0, 0, 296, 320);
+  for (let i = 0; i < 900; i++) { ctx.fillStyle = `rgba(${rand() < 0.5 ? "255,255,255" : "0,0,0"},${rand() * 0.05})`; ctx.fillRect(rand() * 296, rand() * 320, 20 + rand() * 80, 0.5); }
+  ctx.fillStyle = "rgba(20,20,20,0.5)"; [[0, y2c(0.98), 296, 1], [0, y2c(0.12), 296, 1], [100, y2c(0.98), 0.9, 110], [196, y2c(0.98), 0.9, 110]].forEach(r => ctx.fillRect(...r));
+  for (let x = 8; x < 296; x += 14) { ctx.fillStyle = "rgba(30,28,26,0.45)"; ctx.beginPath(); ctx.arc(x, y2c(0.93), 0.9, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#a3241c"; ctx.fillRect(0, y2c(0.82), 296, 19); mx.fillStyle = "#000"; mx.fillRect(0, y2c(0.82), 296, 19);
+  // the windscreen
+  const g = ctx.createLinearGradient(40, y2c(2.3), 200, y2c(1.0)); g.addColorStop(0, "#27303a"); g.addColorStop(0.45, "#12171b"); g.addColorStop(1, "#1d2324");
+  ctx.fillStyle = "#0b0c0c"; ctx.beginPath(); ctx.roundRect(18, y2c(2.38), 260, y2c(1.03) - y2c(2.38), 16); ctx.fill(); mx.beginPath(); mx.roundRect(18, y2c(2.38), 260, y2c(1.03) - y2c(2.38), 16); mx.fill();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(24, y2c(2.1), 248, y2c(1.09) - y2c(2.1), 10); ctx.fill();
+  ctx.fillStyle = "rgba(200,214,224,0.07)"; ctx.beginPath(); ctx.moveTo(60, y2c(2.1)); ctx.lineTo(120, y2c(2.1)); ctx.lineTo(80, y2c(1.09)); ctx.lineTo(30, y2c(1.09)); ctx.fill();
+  ctx.fillStyle = "#0b0c0c"; ctx.fillRect(146, y2c(2.1), 4, 101);
+  ctx.strokeStyle = "#050505"; ctx.lineWidth = 2.2; [[70, 108], [214, 176]].forEach(([x0, x1]) => { ctx.beginPath(); ctx.moveTo(x0, y2c(1.06)); ctx.lineTo(x1, y2c(1.72)); ctx.stroke(); });
+  // the sign over it
+  [ctx, ex].forEach(t => { t.fillStyle = "#b3261e"; t.beginPath(); t.arc(62, y2c(2.235), 8.5, 0, 7); t.fill(); t.fillStyle = "#ffb347"; t.font = '700 15px "Helvetica Neue", Arial, sans-serif'; t.textAlign = "left"; t.fillText(destination.toUpperCase(), 80, y2c(2.235) + 5.4); t.fillStyle = "#fff"; t.font = '700 11px "Helvetica Neue", Arial, sans-serif'; t.textAlign = "center"; t.fillText("K", 62, y2c(2.235) + 4); });
+  // lamps
+  [52, 244].forEach(x => {
+    ctx.fillStyle = "#1b1d1d"; ctx.beginPath(); ctx.roundRect(x - 30, y2c(0.42) - 17, 60, 34, 9); ctx.fill(); mx.fillStyle = "#000"; mx.beginPath(); mx.roundRect(x - 30, y2c(0.42) - 17, 60, 34, 9); mx.fill();
+    [ctx, ex].forEach(t => { t.fillStyle = "#fff"; t.beginPath(); t.arc(x, y2c(0.42), 11.5, 0, 7); t.fill(); });
+    ctx.fillStyle = "#6d1713"; ctx.beginPath(); ctx.arc(x + (x < 148 ? 21 : -21), y2c(0.42), 6, 0, 7); ctx.fill();
+  });
+  ctx.fillStyle = "#232525"; ctx.font = '600 13px "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = "center"; ctx.fillText("1141", 148, y2c(0.38));
+  const dust = ctx.createLinearGradient(0, y2c(0.7), 0, 320); dust.addColorStop(0, "rgba(70,56,42,0)"); dust.addColorStop(1, "rgba(58,46,36,0.62)"); ctx.fillStyle = dust; ctx.fillRect(0, y2c(0.7), 296, 320);
+  return { map: texture(c), emissiveMap: texture(e), metalnessMap: texture(m, false) };
 }
 
 function glowSprite(colour) {
@@ -250,7 +260,6 @@ const moquette = canvasTex(256, 256, (ctx, w, h) => {
   for (let y = 0; y < h; y += 16) for (let x = ((y / 16) % 2) * 8; x < w; x += 16) {
     ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 4, y); ctx.lineTo(x, y + 4); ctx.lineTo(x - 4, y); ctx.closePath(); ctx.stroke();
   }
-  for (let i = 0; i < 9; i++) { ctx.fillStyle = `rgba(40,10,0,${0.05 + rand() * 0.07})`; ctx.beginPath(); ctx.ellipse(rand() * w, rand() * h, 30 + rand() * 30, 20 + rand() * 20, 0, 0, Math.PI * 2); ctx.fill(); }
 }, { repeat: [6, 1] });
 
 // rubber floor: speckled, darker under the benches, worn smooth down the aisle
@@ -470,8 +479,8 @@ function interior(seed, lineStrip, brightness, rainOpts, detail = true) {
     if (detail) g.add(reveal, seal);
   });
 
-  // ---- the far glass: rain, the night beyond, the carriage reflected in it
-  const rain = rainWindow(CAR - 0.2, 1.3, { brightness: 1.0, depth: 0.5, fog: 0.4, city: nightView("passing", { blur: 1.5 }), cityRepeat: 5, ...rainOpts });
+  // ---- the far glass: drops drying on it, the town beyond, a little of the carriage reflected
+  const rain = rainWindow(CAR - 0.2, 1.3, { brightness: 1.35, depth: 0.5, fog: 0, city: nightView("passing", { blur: 1.5 }), cityRepeat: 5, ...rainOpts });
   rain.position.set(0, 1.38, iw / 2 + 0.02);
   rain.rotation.y = Math.PI;
   g.add(rain);
@@ -488,18 +497,19 @@ function interior(seed, lineStrip, brightness, rainOpts, detail = true) {
     p.rotation.y = Math.PI;
     g.add(p);
   });
+  g.traverse(o => { if (o.isMesh && o !== rain && !o.material.isMeshBasicMaterial) o.receiveShadow = true; });
   return { group: g, rain, M };
 }
 
-export function createTrain({ cars = 4, lineStrip = null } = {}) {
+export function createTrain({ cars = 4, lineStrip = null, destination = "" } = {}) {
   const g = new THREE.Group();
-  const roof = new THREE.MeshStandardMaterial({ color: "#7e8382", metalness: 0.6, roughness: 0.55 });
+  const roof = new THREE.MeshStandardMaterial({ color: "#8b8984", metalness: 0.5, roughness: 0.6 });
   const under = new THREE.MeshStandardMaterial({ color: "#151717", roughness: 0.8 });
   const steel = new THREE.MeshStandardMaterial({ color: "#9ea3a3", metalness: 0.55, roughness: 0.45 });
   const leafTex = doorLeaf();
-  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex.map, alphaMap: leafTex.alphaMap, alphaTest: 0.5, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide });
+  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex.map, alphaMap: leafTex.alphaMap, alphaTest: 0.5, alphaToCoverage: true, metalness: 0.8, roughness: 0.4, side: THREE.DoubleSide });
   // tinted, reflective glass: the station's tubes slide across it, the interior shows through
-  const glass = new THREE.MeshStandardMaterial({ color: "#1e2826", roughness: 0.05, metalness: 0.1, envMapIntensity: 1.6, transparent: true, opacity: 0.2, depthWrite: false });
+  const glass = new THREE.MeshStandardMaterial({ color: "#1e2826", roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.24, depthWrite: false });
   // the gangway between cars: black rubber bellows, folded, set in from the sides
   const folds = (() => {
     const c = document.createElement("canvas"); c.width = 64; c.height = 4;
@@ -512,7 +522,7 @@ export function createTrain({ cars = 4, lineStrip = null } = {}) {
   const bellows = new THREE.MeshStandardMaterial({ map: folds, roughness: 0.8, metalness: 0 });
   const endPlate = new THREE.MeshStandardMaterial({ color: "#2e3231", metalness: 0.4, roughness: 0.6 });
   const threshold = new THREE.MeshStandardMaterial({ color: "#b4b8b6", metalness: 0.75, roughness: 0.32 });
-  const hits = [], leaves = [], rains = [], pools = [];
+  const hits = [], leaves = [], rains = [];
   for (let k = 0; k < cars; k++) {
     const cx = CAR / 2 + k * (CAR + GAP);
     const car = new THREE.Group();
@@ -527,12 +537,11 @@ export function createTrain({ cars = 4, lineStrip = null } = {}) {
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(CAR, 0.6, WIDTH - 0.04), steel);
     skirt.position.y = BOTTOM + 0.3;
     car.add(farWall, top, bogie, skirt);
-    const s = carSide(41 + k * 16);
-    pools.push(s.pools);
+    const s = carSide(41 + k * 16, k ? 1 : 2); // the car you stand beside is drawn finer
     const side = new THREE.Mesh(new THREE.PlaneGeometry(CAR, HEIGHT), new THREE.MeshStandardMaterial({
-      map: s.map, alphaMap: s.alphaMap, alphaTest: 0.5, emissiveMap: s.emissiveMap, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1.2,
-      normalMap: s.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughnessMap: roughnessMap(70 + k, { wear: 0.8 }),
-      metalness: 0.5, roughness: 0.36, envMapIntensity: 1.5, side: THREE.DoubleSide, // satin steel: catches the platform light rather than mirroring the dark
+      map: s.map, alphaMap: s.alphaMap, alphaTest: 0.5, alphaToCoverage: true, emissiveMap: s.emissiveMap, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1.2,
+      normalMap: s.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughnessMap: roughnessMap(70 + k, { wear: 0.8 }), metalnessMap: s.metalnessMap,
+      color: new THREE.Color(1.25, 1.24, 1.22), metalness: 0.88, roughness: 0.6, side: THREE.DoubleSide, // brushed steel: it takes the colour of the sky and the platform, softly
     }));
     side.position.set(0, BOTTOM + HEIGHT / 2, -WIDTH / 2);
     side.rotation.y = Math.PI;
@@ -542,24 +551,29 @@ export function createTrain({ cars = 4, lineStrip = null } = {}) {
     pane.position.set(0, 1.38, -WIDTH / 2 + 0.02);
     pane.rotation.y = Math.PI;
     car.add(pane);
-    const bright = [1, 0.88, 0.96, 0.82][k % 4];
-    const inside = interior(41 + k * 16, lineStrip, bright, { reflect: 1 }, k < 2);
+    const bright = [0.62, 0.56, 0.6, 0.54][k % 4]; // the tubes are on, but it's day
+    const inside = interior(41 + k * 16, lineStrip, bright, { reflect: 0.22 }, k < 2);
     car.add(inside.group);
     rains.push(inside.rain);
+    const soffit = new THREE.Mesh(new THREE.BoxGeometry(CAR - 0.2, 0.3, 0.075), inside.M.cove); // closes the ceiling to the platform side
+    soffit.position.set(0, 2.2, -WIDTH / 2 + 0.045); soffit.castShadow = true; car.add(soffit);
     // the far wall from inside: the same window layout as this side, opened to the rain
     const lining = liningTex(77 + k * 13);
     const farIn = new THREE.Mesh(new THREE.PlaneGeometry(CAR, HEIGHT), new THREE.MeshStandardMaterial({
-      map: lining, alphaMap: s.windowMask, alphaTest: 0.5, roughness: 0.5, envMapIntensity: 0.35,
+      map: lining, alphaMap: s.windowMask, alphaTest: 0.5, alphaToCoverage: true, roughness: 0.5, envMapIntensity: 0.35,
       emissive: new THREE.Color(1, 1, 1), emissiveMap: lining, emissiveIntensity: 0.3 * bright,
     }));
     farIn.position.set(0, BOTTOM + HEIGHT / 2, (WIDTH - 0.14) / 2);
     farIn.rotation.y = Math.PI;
     car.add(farIn);
+    [side, farIn, top, bogie, skirt].forEach(o => { o.castShadow = true; }); // the sun comes in through the far windows and out through these
+    [side, skirt, top].forEach(o => { o.receiveShadow = true; }); farIn.material.shadowSide = THREE.DoubleSide;
     // the door leaves, in their openings; they slide apart
     DOORS.forEach(d => [-1, 1].forEach(sgn => {
       const leaf = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W / 2, DOOR_H, 0.03), leafMat);
       leaf.position.set(-d + sgn * DOOR_W / 4, DOOR_H / 2 + 0.01, -WIDTH / 2 + 0.09); // set back in the doorway
       leaf.userData = { home: leaf.position.x, sgn };
+      leaf.castShadow = leaf.receiveShadow = true;
       car.add(leaf);
       leaves.push(leaf);
     }));
@@ -568,12 +582,14 @@ export function createTrain({ cars = 4, lineStrip = null } = {}) {
       if (k === 0 && e < 0) return;
       const plate = new THREE.Mesh(new THREE.BoxGeometry(0.04, HEIGHT - 0.12, WIDTH - 0.02), endPlate);
       plate.position.set(e * (CAR / 2 - 0.02), BOTTOM + (HEIGHT - 0.12) / 2 + 0.04, 0);
+      plate.castShadow = true;
       car.add(plate);
     });
     // flush steel threshold plates in the doorways, level with the platform
     DOORS.forEach(d => {
       const t = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W + 0.04, 0.012, 0.16), threshold);
       t.position.set(-d, 0.01, -WIDTH / 2 + 0.06);
+      t.receiveShadow = true;
       car.add(t);
     });
     if (k < cars - 1) {
@@ -589,13 +605,18 @@ export function createTrain({ cars = 4, lineStrip = null } = {}) {
   for (let k = 0; k < cars; k++) windowLayout().forEach(([s0, w]) => windowsX.push(k * (CAR + GAP) + CAR - (s0 + w / 2) / PX));
   const windowOpening = { bottom: WIN_BOT, top: WIN_TOP, side: -WIDTH / 2, far: (WIDTH - 0.14) / 2 + 0.02 }; // far: the far side's glass, from the centre line
   // the cab front, facing the way it travels
-  const face = cabFace();
+  const face = cabFace(destination);
   const front = new THREE.Mesh(new THREE.PlaneGeometry(WIDTH, HEIGHT), new THREE.MeshStandardMaterial({
-    map: face.map, emissiveMap: face.emissiveMap, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 2.2, metalness: 0.4, roughness: 0.4,
+    map: face.map, emissiveMap: face.emissiveMap, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 2.0, metalnessMap: face.metalnessMap, metalness: 0.88, roughness: 0.36,
   }));
   front.position.set(-0.002, BOTTOM + HEIGHT / 2, 0);
   front.rotation.y = -Math.PI / 2;
   g.add(front);
+  // under it: the coupler and an anticlimber, so the front isn't one flat sheet
+  const buff = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.13, WIDTH - 0.5, 2, 0.03), under); buff.position.set(-0.07, -0.1, 0);
+  const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.24), under); coupler.position.set(-0.2, -0.68, 0);
+  const plough = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, WIDTH - 0.6), under); plough.position.set(0.02, -0.74, 0);
+  g.add(buff, coupler, plough);
   const headGlow = glowSprite("#fff4df");
   [-1, 1].forEach(s => {
     const h = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.45), headGlow);
@@ -603,36 +624,15 @@ export function createTrain({ cars = 4, lineStrip = null } = {}) {
     h.rotation.y = -Math.PI / 2;
     g.add(h);
   });
-  const headlight = new THREE.SpotLight("#fff1d6", 40, 40, 0.42, 0.7, 1.2);
-  headlight.position.set(-0.2, 0.1, 0);
-  headlight.target.position.set(-12, -1.0, 0);
-  g.add(headlight, headlight.target);
-  // its light on the platform, and its windows in the puddles
-  const spill = [12, 26].map(x => {
-    const l = new THREE.PointLight("#ffdcae", 9, 9, 1.4);
-    l.position.set(x, 2.2, -WIDTH / 2 - 1.6);
-    g.add(l);
-    return l;
-  });
-  // each car's windows and doorways throw their own pools of warm light on the wet platform
-  pools.forEach((tex, k) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(CAR, 1.7), new THREE.MeshBasicMaterial({
-      map: tex, color: new THREE.Color("#ffc985").multiplyScalar(1.3), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false,
-      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
-    }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(CAR / 2 + k * (CAR + GAP), 0.009, -WIDTH / 2 - 0.08 - 0.85);
-    g.add(m);
-  });
 
-  // riding: light from outside sweeping down the carriage, as from lamps the train passes
+  // riding: the sun coming and going between the buildings, sweeping down the carriage
   const passing = new THREE.PointLight("#ffe2b8", 0, 7, 1.6);
   passing.position.set(0, 2.0, WIDTH / 2 + 0.9);
   g.add(passing);
 
   let doors = 0, doorTarget = 0, lamp = 0, motion = 0, travelled = 0;
   return {
-    group: g, hits, doorsX, windowsX, windowOpening, spill, headlight, length: cars * (CAR + GAP),
+    group: g, hits, doorsX, windowsX, windowOpening, length: cars * (CAR + GAP),
     openDoors(v = true) { doorTarget = v ? 1 : 0; },
     // put the doors open or shut at once (between shots, where you don't see them move)
     setDoors(v) { doors = doorTarget = v ? 1 : 0; const e = doors; leaves.forEach(l => (l.position.x = l.userData.home + l.userData.sgn * e * (DOOR_W / 2 - 0.04))); },
@@ -657,11 +657,11 @@ export function createTrain({ cars = 4, lineStrip = null } = {}) {
       if (motion > 0) {
         travelled += dt * motion;
         rains.forEach(r => { r.userData.scroll(-travelled * 0.35); r.userData.smear(motion * 0.07); });
-        // a lamp every 1.4 s at full speed, its light running back along the first car
+        // a gap in the buildings every 1.4 s at full speed, its light running back along the first car
         const k = (travelled / 1.4) % 1;
         passing.position.x = CAR * (1 - k);
         passing.intensity = 16 * motion * Math.sin(Math.PI * k);
-        // the same lamp seen through the far windows, sliding the way the city does
+        // the same flash seen through the far windows, sliding the way the town does
         rains.forEach(r => r.userData.lamp(0.5 - (CAR / 2 - CAR * k) / (CAR - 0.2), motion * Math.sin(Math.PI * k) * 0.9));
       }
     },

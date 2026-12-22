@@ -12,7 +12,7 @@ import "./core/soft-light.js"; // how every material takes light: before anythin
 import { webglAvailable, pickQuality, createRenderer, startLoop, pixelRatioFor } from "./core/renderer.js";
 import { createPost } from "./core/post.js";
 import { scansReady } from "./objects/scans.js";
-import { createEnvironment } from "./core/environment.js";
+import { createEnvironment, createMorningEnvironment, createShopEnvironment } from "./core/environment.js";
 import { CameraRig } from "./core/camera-rig.js";
 import { Interaction } from "./core/interaction.js";
 import { buildIntro } from "./scenes/intro.js";
@@ -101,6 +101,8 @@ async function main() {
     scene.environment = environment;
     scene.environmentIntensity = 0.5;
     const api = SCENES[name](scene, content, { reducedMotion: reduced });
+    if (api.morning) { scene.environment = createMorningEnvironment(renderer); scene.environmentIntensity = api.morning; } // daylight reflections, how strong
+    if (api.surroundings?.kind === "shop") { scene.environment = createShopEnvironment(renderer); scene.environmentIntensity = api.surroundings.power; }
     if (quality === "low") scene.traverse(o => { if (o.isLight && o.shadow?.autoUpdate) o.shadow.mapSize.set(1024, 1024); });
     // prepare every material now, so nothing appears late the first time it comes into view
     if (compile) compileFor(scene, false);
