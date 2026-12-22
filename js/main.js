@@ -41,10 +41,11 @@ function fillTitleCard(site) {
   else $("#title-line").remove();
   $("#header-school").textContent = person.school;
   const contact = $("#title-contact");
-  const email = linkOr(links.email, ""), linkedin = linkOr(links.linkedin, "");
+  const email = linkOr(links.email, ""), linkedin = linkOr(links.linkedin, ""), github = linkOr(links.github, "");
   if (email) contact.insertAdjacentHTML("beforeend", `<a href="mailto:${email}">${email}</a>`);
   if (linkedin) contact.insertAdjacentHTML("beforeend", `<a href="${linkedin}" target="_blank" rel="noopener">LinkedIn</a>`);
-  if (!email && !linkedin) contact.remove();
+  if (github) contact.insertAdjacentHTML("beforeend", `<a href="${github}" target="_blank" rel="noopener">GitHub</a>`);
+  if (!email && !linkedin && !github) contact.remove();
   const resume = linkOr(links.resume, "work.html#resume");
   document.querySelectorAll("[data-resume]").forEach(a => { a.href = resume; if (/\.pdf$/i.test(resume)) { a.target = "_blank"; a.rel = "noopener"; } });
 }
