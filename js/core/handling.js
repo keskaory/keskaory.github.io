@@ -10,7 +10,7 @@ const ease = t => t * t * (3 - 2 * t); // the camera's easing, so hand and camer
 
 export function makeHandle(object, { home, held, lift = 0.02, duration = 1.0, lead = 0, extra = null }) {
   const qHome = new THREE.Quaternion().setFromEuler(home.rotation);
-  const qHeld = new THREE.Quaternion().setFromEuler(held.rotation);
+  let qHeld = new THREE.Quaternion().setFromEuler(held.rotation);
   let p = 0;
   const apply = () => {
     const k = ease(THREE.MathUtils.clamp((p - lead) / (1 - lead), 0, 1));
@@ -22,6 +22,7 @@ export function makeHandle(object, { home, held, lift = 0.02, duration = 1.0, le
   apply();
   return {
     held,
+    setHeld(pose) { held = this.held = pose; qHeld = new THREE.Quaternion().setFromEuler(pose.rotation); if (p > 0) apply(); }, // the screen changed shape
     get progress() { return p; },
     update(dt, isHeld, reduced) {
       const target = isHeld ? 1 : 0;

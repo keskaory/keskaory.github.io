@@ -73,6 +73,7 @@ const UP = /* glsl */ `
 const finishMaterial = () => pass({
   tColor: { value: null }, tGlow: { value: null }, tShade: { value: null },
   shade: { value: 0 },
+  developed: { value: 0 },  // 1: the scene is made of finished pictures; show them as they are
   lift: { value: 0 },       // how far black is raised, like a print
   contrast: { value: 0.38 },
   time: { value: 0 },
@@ -90,7 +91,7 @@ const finishMaterial = () => pass({
   sweepWidth: { value: 4.5 },  // larger is narrower
 }, /* glsl */ `
   uniform sampler2D tColor, tGlow, tShade;
-  uniform float shade, lift, contrast, time, glow, tone, grain, vignette, saturation, exposure, sweep, sweepGain, sweepWidth;
+  uniform float developed, shade, lift, contrast, time, glow, tone, grain, vignette, saturation, exposure, sweep, sweepGain, sweepWidth;
   uniform vec3 shadowTint, highlightTint;
   varying vec2 vUv;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -100,12 +101,15 @@ const finishMaterial = () => pass({
     c *= mix(vec3(1.0), vec3(0.16, 0.2, 0.25), dim);
     c += texture2D(tGlow, vUv).rgb * glow;
     // a soft shoulder that keeps the hue of bright colours, the way film does
+    if (developed > 0.5) c = clamp(c * exposure, 0.0, 1.0), c = mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+    else {
     c *= tone * exposure;
     vec3 per = 1.0 - exp(-c);
     float m = max(c.r, max(c.g, c.b));
     vec3 kept = c * ((1.0 - exp(-m)) / max(m, 1e-4));
     c = mix(per, kept, 0.45);
     c = pow(c, vec3(1.0 / 2.2));
+    }
 
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = max(mix(vec3(l), c, saturation), 0.0);
@@ -185,7 +189,7 @@ export function createPost(renderer, scene, camera, { depthOfField = true } = {}
     setScene(s) { current = s; },
     // a scene's own grade: any of the numbers and tints above; what it leaves out goes back to normal
     setLook(look = {}) {
-      ["shade", "lift", "contrast", "glow", "tone", "grain", "vignette", "saturation", "shadowTint", "highlightTint"].forEach(k => {
+      ["developed", "shade", "lift", "contrast", "glow", "tone", "grain", "vignette", "saturation", "shadowTint", "highlightTint"].forEach(k => {
         const v = look[k] ?? plain[k], u = finish.uniforms[k];
         if (Array.isArray(v)) u.value.set(...v); else if (v.isVector3) u.value.copy(v); else u.value = v;
       });

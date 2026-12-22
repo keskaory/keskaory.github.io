@@ -12,12 +12,12 @@ import "./core/soft-light.js"; // how every material takes light: before anythin
 import { webglAvailable, pickQuality, createRenderer, startLoop, pixelRatioFor } from "./core/renderer.js";
 import { createPost } from "./core/post.js";
 import { scansReady } from "./objects/scans.js";
-import { createEnvironment, createMorningEnvironment, createShopEnvironment } from "./core/environment.js";
+import { createEnvironment } from "./core/environment.js";
 import { CameraRig } from "./core/camera-rig.js";
 import { Interaction } from "./core/interaction.js";
 import { buildIntro } from "./scenes/intro.js";
 import { buildStation } from "./scenes/station.js";
-import { buildRestaurant } from "./scenes/restaurant.js";
+import { buildCafe } from "./scenes/cafe.js";
 import { buildApartment } from "./scenes/apartment.js";
 import { createReader } from "./ui/reader.js";
 import { buildArchive } from "./scenes/archive.js";
@@ -27,7 +27,7 @@ import { createExaminePanel } from "./ui/examine-panel.js";
 import { createChapterNav } from "./ui/chapters.js";
 import { loadAll, linkOr } from "./lib/content.js";
 
-const SCENES = { station: buildStation, restaurant: buildRestaurant, apartment: buildApartment, intro: buildIntro, archive: buildArchive, ledge: buildLedge };
+const SCENES = { station: buildStation, coffee: buildCafe, apartment: buildApartment, intro: buildIntro, archive: buildArchive, ledge: buildLedge };
 
 const $ = s => document.querySelector(s);
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -101,8 +101,6 @@ async function main() {
     scene.environment = environment;
     scene.environmentIntensity = 0.5;
     const api = SCENES[name](scene, content, { reducedMotion: reduced });
-    if (api.morning) { scene.environment = createMorningEnvironment(renderer); scene.environmentIntensity = api.morning; } // daylight reflections, how strong
-    if (api.surroundings?.kind === "shop") { scene.environment = createShopEnvironment(renderer); scene.environmentIntensity = api.surroundings.power; }
     if (quality === "low") scene.traverse(o => { if (o.isLight && o.shadow?.autoUpdate) o.shadow.mapSize.set(1024, 1024); });
     // prepare every material now, so nothing appears late the first time it comes into view
     if (compile) compileFor(scene, false);
@@ -121,7 +119,7 @@ async function main() {
   const stopIndex = id => stops.findIndex(s => s.id === id);
   content.projects.forEach(p => (homeStop[p.id] = stopIndex("projects")));
   content.experience.forEach(e => (homeStop[e.id] = stopIndex("experience")));
-  homeStop.magazine = stopIndex("restaurant");
+  homeStop.magazine = stopIndex("coffee");
   content.fragrances.forEach(f => (homeStop[f.id] = stopIndex("apartment")));
   ["apt-books", "apt-laptop", "apt-crt", "apt-jewelry", "apt-photos", "apt-volleyball", "apt-rail", ...(content.collections?.posters?.items || []).map(p => `apt-poster-${p.id}`)].forEach(id => (homeStop[id] = stopIndex("apartment")));
   ["station-letter", "station-ticket", "station-map", "station-train"].forEach(id => (homeStop[id] = stopIndex("station")));
@@ -404,7 +402,7 @@ async function main() {
   function skipShots() { while (seq) { nextShot(); rig.finish(); } }
 
   // Moving between places, edited like film rather than flown like a drone. Each place has an
-  // establishing shot from outside (the street for the restaurant, the alley under the window for
+  // establishing shot from outside (the street for the coffee shop, the building across the way for
   // home) or, for the station, the train itself:
   //   leaving the station: the platform held, doors open | they start to close -> cut | seated in
   //     the carriage, the train pulling out, running, braking into the next stop -> cut
@@ -423,7 +421,7 @@ async function main() {
     if (L.journey) {
       const j = L.journey;
       steps.push({ // the platform: doors open, a beat for the open carriage to register
-        start: () => j.ready(),
+        start: () => j.ready(rig),
         until: (t, s) => { if (s.openAt == null && j.doorsOpen) s.openAt = t; return s.openAt != null && t - s.openAt > 0.9; },
       });
       steps.push({ start: () => j.closeDoors(), hold: 0.6 }); // they start to close: cut on that
@@ -542,7 +540,7 @@ async function main() {
     focusOverride = out.glass;
 
     // light across the glass, its middle passing at the cut: a car's headlights between the
-    // restaurant and home, a faint reflection elsewhere. It motivates the cut; it doesn't hide it
+    // coffee shop and home, a faint reflection elsewhere. It motivates the cut; it doesn't hide it
     const headlights = out.light === "headlights" && into.light === "headlights";
     g.sweepGain.value = headlights ? 0.34 : 0.14;
     g.sweepWidth.value = headlights ? 3.2 : 4.5;
@@ -573,8 +571,8 @@ async function main() {
     document.body.classList.add("examining");
     history.replaceState(null, "", `#${a.id}`);
     if (instant) { rig.set(shot); panel.open(a.panel?.()); return; }
-    rig.go(shot, PACE.examine);
-    setTimeout(() => { if (selected === a && mode === "examine") panel.open(a.panel?.()); }, reduced ? 0 : 900);
+    if (a.cut) { rig.set(shot); snapFocus = true; } else rig.go(shot, PACE.examine); // some things you walk up to, some are a cut away
+    setTimeout(() => { if (selected === a && mode === "examine") panel.open(a.panel?.()); }, reduced ? 0 : a.cut ? 350 : 900);
   }
 
   // move: false leaves the camera where it is (something else is about to move it)
@@ -588,7 +586,8 @@ async function main() {
     reader.close();
     document.body.classList.remove("examining", "reading");
     interaction.setHits(stopArtifacts().flatMap(x => x.hits || [x.hit]));
-    if (move) rig.go(shotFor(active.api, stops[current]), PACE.putBack);
+    if (move && a.cut) rig.set(shotFor(active.api, stops[current]));
+    else if (move) rig.go(shotFor(active.api, stops[current]), PACE.putBack);
     history.replaceState(null, "", `#${stops[current].id}`);
     if (focus) document.querySelector(`#artifact-list a[href="#${CSS.escape(a.id)}"]`)?.focus({ preventScroll: true });
   }
@@ -657,8 +656,9 @@ async function main() {
 
   // links to #projects, #some-project-id and so on
   function route(hash, instant) {
-    const id = decodeURIComponent(hash.replace(/^#/, ""));
+    let id = decodeURIComponent(hash.replace(/^#/, ""));
     if (!id) return false;
+    if (id === "restaurant") id = "coffee"; // what this stop used to be called; old links still work
     const si = stopIndex(id);
     if (si >= 0) { goTo(si, { instant }); return true; }
     if (homeStop[id] !== undefined && homeStop[id] >= 0) {
@@ -758,7 +758,7 @@ async function main() {
     }
   }
   // give the compiles up to a few seconds behind the fade; whatever isn't done carries on in the background
-  await Promise.race([Promise.all([compileAll(), stops[current].scene === "apartment" && scansReady()]), new Promise(r => setTimeout(r, 3500))]);
+  await Promise.race([Promise.all([compileAll(), scansReady()]), new Promise(r => setTimeout(r, 3500))]);
   warm(active, shotFor(active.api, stops[current])); // the first place's textures and shadows, still behind the fade
   setTimeout(async () => { for (const name of sceneNames) await settleIn(name); }, built[stops[0].scene] === active && !reduced ? 9000 : 1500);
 

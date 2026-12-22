@@ -11,7 +11,7 @@ import { pickQuality } from "../core/renderer.js";
 const SCANS = {
   plaster: { size: 2, neutral: true, shine: 0.92 }, floor: { size: 1.7, rough: true }, veneer: { size: 1, smooth: true, neutral: true, shine: 0.57 }, walnut: { size: 1, smooth: true, neutral: true, shine: 0.6 },
   tatami: { size: 1.8 }, linen: { size: 0.27, neutral: true }, jersey: { size: 0.264, smooth: true, neutral: true }, waffle: { size: 0.28, neutral: true }, denim: { size: 0.27, neutral: true },
-  wool: { size: 0.27, neutral: true }, leather: { size: 0.4, neutral: true, rough: true }, booth: { size: 0.3, rough: true }, concrete: { size: 3, rough: true, mean: 0.0915 }, asphalt: { size: 3, rough: true, mean: 0.107 },
+  wool: { size: 0.27, neutral: true }, leather: { size: 0.4, neutral: true, rough: true }, concrete: { size: 3, rough: true, mean: 0.0915 },
 };
 const NEUTRAL = new THREE.Color().setRGB(200 / 255, 0, 0, THREE.SRGBColorSpace).r;
 const small = pickQuality() === "low"; // phones get them at half size

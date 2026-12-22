@@ -28,8 +28,8 @@
       "titleCard": true
     },
     {
-      "id": "restaurant",
-      "scene": "restaurant",
+      "id": "coffee",
+      "scene": "coffee",
       "shot": "rest",
       "chapter": "Selected Work",
       "label": "Selected work",
@@ -38,7 +38,7 @@
     },
     {
       "id": "projects",
-      "scene": "restaurant",
+      "scene": "coffee",
       "shot": "rest",
       "chapter": "Selected Work",
       "label": "Projects",
@@ -46,7 +46,7 @@
     },
     {
       "id": "experience",
-      "scene": "restaurant",
+      "scene": "coffee",
       "shot": "rest",
       "chapter": "Selected Work",
       "label": "Experience",

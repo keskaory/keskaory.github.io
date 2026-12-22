@@ -1,4 +1,4 @@
-// The menu at the noodle shop: a binder of laminated pages in a worn vinyl
+// The menu at the coffee shop: a binder of laminated pages in a worn vinyl
 // cover, the kind that lives propped behind the condiments. Its pages are
 // typeset from the content files, set like a real menu: the first spread
 // lists every project and every job, one line each, and the pages after it
