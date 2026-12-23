@@ -1,0 +1,9 @@
+name = "record-player"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SITE = "https://keskaory.github.io"
+HIDE_EXPLICIT = "no"   # "yes" skips explicit songs; run setup.mjs again after changing it

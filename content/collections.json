@@ -109,5 +109,9 @@
         "alt": "Three friends walking at night, in black and white"
       }
     ]
+  },
+  "record": {
+    "_note": "The address of the helper that says what's playing on Spotify; dev/spotify/setup.mjs fills it in. Leave it empty and the record just turns.",
+    "nowPlaying": "https://record-player.keskaory.workers.dev"
   }
 }

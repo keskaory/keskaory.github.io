@@ -1,7 +1,7 @@
 // The note beside whatever you are holding. One template for every kind of
 // object: each artifact describes itself with a small panel model:
 //   { title, meta, body, facts: [{ label, value }], list: { heading, items },
-//     hint, actions: [{ label, href, page }], sample, fixed (not something you've picked up) }
+//     card (an element of its own, kept up to date by whoever made it), hint, actions: [{ label, href, page }], sample, fixed (not something you've picked up) }
 // An action with `page: true` opens with the push-in transition; others are
 // ordinary links (GitHub opens in a new tab).
 import { escapeHTML } from "../lib/content.js";
@@ -38,7 +38,8 @@ export function createExaminePanel(el, { onPage, onBack, onInternal }) {
         html += `<p class="examine-list-heading">${escapeHTML(model.list.heading)}</p><ul class="examine-list">${model.list.items.map(i => `<li>${escapeHTML(i)}</li>`).join("")}</ul>`;
       }
       extra.innerHTML = html;
-      extra.hidden = !html;
+      if (model.card) extra.append(model.card);
+      extra.hidden = !html && !model.card;
 
       actions.querySelectorAll("a").forEach(a => a.remove());
       (model.actions || []).filter(a => a.href).forEach(a => {

@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { linkOr } from "../lib/content.js";
 import { createCat } from "../objects/cat.js";
+import { createNowPlaying } from "../ui/now-playing.js";
 import { developed, dust, hang, picture, portrait, stand } from "../objects/plates.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -84,7 +85,7 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
   }
   let fetching = false;
   async function fetchAll() { // one after another, so it never crowds out anything else
-    if (fetching) return; fetching = true;
+    if (fetching) return; fetching = true; playing.refresh();
     for (const name of Object.keys(VIEWS)) if (name !== "rest" && name !== "alley") await closeUp(name).loaded;
   }
 
@@ -99,6 +100,9 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
   const label = new THREE.Mesh(new THREE.CircleGeometry(0.0497, 64), new THREE.MeshBasicMaterial({ map: print, depthWrite: false, toneMapped: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor }));
   label.rotation.order = "YXZ"; label.rotation.x = -Math.PI / 2; label.position.set(-1.84, 0.5132, 0.065); label.renderOrder = 2; scene.add(label);
 
+  // what I'm really listening to, if it's connected (dev/spotify): it turns while something's on
+  const playing = createNowPlaying(content.collections?.record?.nowPlaying); let turned = 0.6, speed = 1;
+
   const motes = dust(90, r => V(-1.2 + r() * 3.6, 0.05 + r() * 2.1, -1.8 + r() * 3.4), inSun); scene.add(motes);
 
   // ---- what can be clicked: plain boxes round each thing
@@ -111,7 +115,7 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
   [[0.99, -1.68], [1.02, -1.55], [1.07, -1.44]].forEach(([x, z], i) => fragrances[i] && add(fragrances[i].id, `bottle${i}`, [0.07, H[i] * 1.1, 0.07], [x, 0.56 + H[i] / 2, z], { caption: fragrances[i].name }));
   add("apt-books", "books", [0.4, 0.95, 1.1], [-1.93, 0.48, -1.28], { caption: "Manga" });
   add("apt-laptop", "laptop", [0.36, 0.26, 0.3], [-0.54, 0.52, -0.37], { turn: 0.4, caption: "The laptop", panel: () => ({ actions: linkOr(site.links.github, "") ? [{ label: "GitHub", href: site.links.github }] : [] }) });
-  add("apt-record", "record", [0.38, 0.42, 0.46], [-1.87, 0.62, 0.02], { caption: "The record player" });
+  add("apt-record", "record", [0.38, 0.42, 0.46], [-1.87, 0.62, 0.02], { caption: "The record player", panel: () => ({ card: playing.show() }) });
   add("apt-jewelry", "jewelry", [0.14, 0.08, 0.14], [0.81, 0.57, -1.47], { caption: "Rings and chains" });
   add("apt-photos", "photos", [0.75, 0.53, 0.05], [1.6, 1.5, -1.87], { caption: "Polaroids" });
   posters.forEach((p, i) => add(`apt-poster-${p.id}`, `poster${i}`, [0.03, 0.6, 0.6 * (p.shape || 0.667)], [-2.0985, POSTER_Y[i], -1.5 + i * 0.52], { caption: p.title }));
@@ -180,7 +184,7 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
       if (hovered && hovered !== pointed) { pointed = hovered; u.spot.value.copy(spotOn(hovered, f)); u.k.value *= 0.3; }
       if (!hovered) pointed = null;
       u.k.value += ((hovered ? 1 : 0) - u.k.value) * Math.min(1, dt * 7);
-      label.rotation.z = reducedMotion ? 0.6 : -t * 3.49; motes.material.uniforms.time.value = t;
+      speed += ((playing.stopped ? 0 : 1) - speed) * Math.min(1, dt * 1.6); if (!reducedMotion) turned -= dt * 3.49 * speed; label.rotation.z = turned % (Math.PI * 2); motes.material.uniforms.time.value = t;
     },
   };
 }
