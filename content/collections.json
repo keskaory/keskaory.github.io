@@ -15,6 +15,14 @@
       {
         "title": "Vinland Saga",
         "cover": "assets/books/vinland-saga.jpg"
+      },
+      {
+        "title": "The Climber",
+        "cover": "assets/books/the-climber.jpg"
+      },
+      {
+        "title": "Steel Ball Run",
+        "cover": "assets/books/steel-ball-run.jpg"
       }
     ]
   },
