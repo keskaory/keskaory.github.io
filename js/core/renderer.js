@@ -21,9 +21,14 @@ export function pickQuality() {
 // How sharp to render: the screen's own density, but within a budget of pixels, so a large
 // retina window doesn't cost three times what a laptop screen does. The scene is soft and
 // grainy by design; past about 1.7 million pixels nobody can see the difference.
-const BUDGET = { high: 1.58e6, low: 1.1e6 };
+// Phones are held close and their screens are two or three times denser, so they get up to 2x.
+const touch = window.matchMedia("(pointer: coarse)").matches;
+const BUDGET = { high: 1.58e6, low: touch ? 1.45e6 : 1.1e6 };
+// Low Power Mode on an iPhone holds every page to 30 fps however little there is to draw, so on
+// a phone a steady 30 is not a sign of slowness.
+const SLOW = touch ? 1 / 28 : 1 / 40;
 export function pixelRatioFor(quality, scale = 1) {
-  const maxDpr = quality === "high" ? 1.75 : 1.25;
+  const maxDpr = quality === "high" ? 1.75 : touch ? 2 : 1.25;
   const fit = Math.sqrt(BUDGET[quality] / Math.max(1, innerWidth * innerHeight));
   return Math.max(0.6, Math.min(window.devicePixelRatio || 1, maxDpr, fit) * scale);
 }
@@ -41,7 +46,7 @@ export function createRenderer(canvas, quality) {
 
 // Calls `frame(time, dt)` every frame and pauses while the tab is hidden. It keeps an eye on
 // the frame rate the whole time, not just at the start: whenever the last couple of seconds ran
-// slower than about 40 fps it calls onSlow, so the caller can step quality down (each call one
+// slower than about 40 fps (28 on a phone) it calls onSlow, so the caller can step quality down (each call one
 // step), and it waits a little after each step to see whether that was enough.
 export function startLoop(renderer, frame, { onSlow } = {}) {
   const clock = new THREE.Clock();
@@ -61,7 +66,7 @@ export function startLoop(renderer, frame, { onSlow } = {}) {
         samples.sort((a, b) => a - b);
         const typical = samples[Math.floor(samples.length * 0.6)]; // ignore the odd hitch at a cut
         samples = [];
-        if (typical > 1 / 40 && onSlow) { onSlow(); settleUntil = elapsed + 1.0; }
+        if (typical > SLOW && onSlow) { onSlow(); settleUntil = elapsed + 1.0; }
       }
     }
   };
