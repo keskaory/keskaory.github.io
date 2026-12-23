@@ -311,8 +311,9 @@ if STREET:  # the light out here: a tree and the next building throw their shade
     layer("shade"); at = lambda x, z, d: Vector((x, .4, z)) + to * d; tips = []
     for x, z, d, rad, k in [(-2.7, 3.2, 4.2, 1.5, 150), (-1.0, 4.6, 4.4, 1.1, 90), (-3.6, 1.6, 4.0, 1.0, 70), (.6, 5.6, 4.6, .9, 50)]: c = at(x, z, d); tips += [(c.x + rad * R.gauss(0, .5), c.y + rad * R.gauss(0, .4), c.z + rad * R.gauss(0, .45)) for _ in range(k)]
     leaves(tips, .16, 26, .075, leaf[0]); c = at(6.7, 4.2, 9); e = box(-3, 3, -.1, .1, -7, 7, black, 0); e.location = c; e.rotation_euler = (0, math.radians(-24), 0)
-    # inside, the same room as in the other picture: no lamps but the one over the counter; enough light on the walls to see them by from out here
-    for x, y, e in [(-.4, -1.9, 190), (-.3, -4.2, 120)]: lt = lamp("AREA", "inside", energy=e, size=2.2, color=lin("#f1f0e2")); lt.location = (x, y, 3.1); lt.visible_glossy = False
+    # inside, the same room as in the other picture, and the half of it that picture has its back to; a little plain light to see the walls by from out here
+    from back import furnish; furnish(globals())
+    for x, y, e in [(-.4, -1.9, 70), (-.3, -3.6, 50)]: lt = lamp("AREA", "inside", energy=e, size=2.2, color=lin("#f1f0e2")); lt.location = (x, y, 3.1); lt.visible_glossy = False
 if args.haze:  # dust in the air, so the sun shows as it comes in
     m = bpy.data.materials.new("air"); m.use_nodes = True; N = m.node_tree.nodes; N.clear(); v = N.new("ShaderNodeVolumeScatter"); v.inputs["Density"].default_value = args.haze; v.inputs["Anisotropy"].default_value = .55; o = N.new("ShaderNodeOutputMaterial"); m.node_tree.links.new(v.outputs[0], o.inputs["Volume"]); layer("air"); box(X0 + .01, X1 - .01, Y1 + .01, -.08, .01, H - .01, m, 0, "air")
 S.render.engine = "CYCLES"; pr = bpy.context.preferences.addons["cycles"].preferences; pr.compute_device_type = "METAL"; pr.get_devices()

@@ -55,8 +55,9 @@ export function buildCafe(scene, content, { reducedMotion = false } = {}) {
     inside.add(hang(I, 8, garden, 0), hang(I, 3.6, cutout(picture(`cafe/${inName}-room`)), 1), hang(I, 2.76, cutout(picture(`cafe/${inName}-things`)), 2), patch);
     const cat = createCat(I, `cafe-${key}`, 3.5, 1.5, { reducedMotion }); inside.add(cat.mesh); // on the sill
     const front = hang(O, 6.8, new THREE.MeshBasicMaterial({ map: picture(`cafe/${outName}`) }), 0); outside.add(front);
+    const wisp = steam(0.1, 0.26, 0.5); wisp.position.set(-2.1, 0.96, 3.65); wisp.lookAt(O.from); wisp.material.depthTest = false; outside.add(wisp); // someone's coffee, on the corner table (dev/cafe/back.py)
     inside.visible = outside.visible = false; scene.add(inside, outside);
-    return (sets[key] = { I, O, inside, outside, garden, patch, front, cat });
+    return (sets[key] = { I, O, inside, outside, garden, patch, front, wisp, cat });
   }
   let now = setFor(portrait()), lit = false;
   const live = new THREE.Group(); scene.add(live); // what's real inside
@@ -135,7 +136,7 @@ export function buildCafe(scene, content, { reducedMotion = false } = {}) {
       menu.group.updateMatrixWorld(); artifact.focus.setFromMatrixPosition(menu.group.matrixWorld);
       menu.update(dt); if (!lit) now.cat.update(t, dt, camera);
       const st = reducedMotion ? 3 : t;
-      vapour.material.uniforms.time.value = st * 0.55; now.garden.uniforms.time.value = motes.material.uniforms.time.value = reducedMotion ? 0 : t;
+      vapour.material.uniforms.time.value = now.wisp.material.uniforms.time.value = st * 0.55; now.garden.uniforms.time.value = motes.material.uniforms.time.value = reducedMotion ? 0 : t;
       motes.visible = handle.progress < 0.5;
     },
   };
