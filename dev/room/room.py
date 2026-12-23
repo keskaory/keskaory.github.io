@@ -13,8 +13,8 @@ A = argparse.ArgumentParser(); A.add_argument("out"); A.add_argument("--view", d
 # ---------------------------------------------------------------- my things
 bpy.ops.import_scene.gltf(filepath=str(Path.home() / "Library/Caches/room/room.glb"))
 num = lambda o: int(o.name.split(".")[0].split("_")[-1]) if o.name.split(".")[0].split("_")[-1].isdigit() else -1
-GONE = {*range(0, 9), *range(12, 21), 26}  # the old walls, window and curtains; the duvet
-for o in [o for o in bpy.data.objects if o.parent is None and num(o) in GONE]: bpy.data.objects.remove(o)
+GONE = {*range(0, 9), *range(12, 21), 26, 62}  # the old walls, window and curtains; the duvet; the television
+for o in [o for o in bpy.data.objects if o.parent is None and num(o) in GONE]: [bpy.data.objects.remove(q) for q in [*o.children_recursive, o]]
 def bsdf(m): return next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
 thing = {num(o): o for o in bpy.data.objects if o.parent is None and num(o) >= 0}
 def mats(o): return {s.material for q in [o, *o.children_recursive] if q.type == "MESH" for s in q.material_slots if s.material}
@@ -55,12 +55,16 @@ box(X0, X1, Y1 - .018, Y1, 0, .09, trim, .004); box(X0, X0 + .018, Y0, Y1, 0, .0
 
 z = np.load(Path(__file__).with_name("duvet.npz")); d = mesh("duvet", z["v"], z["f"].tolist(), mat("duvet", "#b9bfbe", .95, scan="linen", size=.4, bump=.25), True); k = d.modifiers.new("fill", "SOLIDIFY"); k.thickness = .022; k.offset = 1; k = d.modifiers.new("soft", "SUBSURF"); k.levels = k.render_levels = 1
 
+# the record player, on the low cabinet, both square to the wall
+from record import record_player
+CAB = (-1.868, -.02); thing[61].matrix_world = Matrix.Translation((*CAB, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z"); group(record_player(), (*CAB, .4175), math.pi / 2)
+
 # ---------------------------------------------------------------- outside: the street, the houses opposite, dusk
 from street import street, SUN; street()
 w = bpy.data.worlds.new("dusk"); S.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; bg = next(n for n in N if n.type == "BACKGROUND"); co = N.new("ShaderNodeTexCoord"); sp = N.new("ShaderNodeSeparateXYZ"); cr = N.new("ShaderNodeValToRGB"); L.new(co.outputs["Generated"], sp.inputs[0]); L.new(sp.outputs[2], cr.inputs[0]); L.new(cr.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 1.5
 e = cr.color_ramp.elements; e[0].position = 0; e[0].color = (*lin("#f0a873"), 1); e[1].position = .75; e[1].color = (*lin("#4a6a8c"), 1); q = e.new(.09); q.color = (*lin("#e8bd97"), 1); q = e.new(.25); q.color = (*lin("#9fb0ba"), 1)
 
-# ---------------------------------------------------------------- light: the last sun, the paper lamp, the television
+# ---------------------------------------------------------------- light: the last sun, the paper lamp
 to = SUN.normalized(); sun = lamp("SUN", "sun", energy=17, angle=math.radians(.9), color=lin("#ffbd80")); sun.rotation_euler = to.to_track_quat("Z", "Y").to_euler()
 shade = next(iter(mats(thing[31]))); p = bsdf(shade); p.inputs["Emission Color"].default_value = (*lin("#ffb765"), 1); p.inputs["Emission Strength"].default_value = 1.6
 bulb = lamp("POINT", "bulb", energy=5, color=lin("#ffb26a"), shadow_soft_size=.05); bulb.location = (.83, 1.60, .9)
@@ -69,6 +73,7 @@ cool = lamp("AREA", "dusk", shape="RECTANGLE", size=W, size_y=WZ1 - WZ0, energy=
 fill = lamp("AREA", "from the door", shape="RECTANGLE", size=2.6, size_y=1.6, energy=2.6, color=lin("#b7cad3")); fill.location = (.6, Y0 + .1, 2.1); fill.rotation_euler = (math.radians(66), 0, math.radians(18)); fill.visible_camera = fill.visible_glossy = False
 
 soft = lamp("AREA", "on the clothes", shape="RECTANGLE", size=1.4, size_y=1.0, energy=16, color=lin("#e9d9c4")); soft.location = (.2, -1.5, 2.3); soft.rotation_euler = (Vector((.2, -1.5, 2.3)) - Vector((-1.8, -1.36, .7))).to_track_quat("Z", "Y").to_euler(); soft.visible_camera = False  # only for looking at the clothes
+shine = lamp("AREA", "on the record", shape="RECTANGLE", size=.9, size_y=.9, energy=5, color=lin("#ffe2bd")); shine.location = (-1.0, .95, 1.5); shine.rotation_euler = (shine.location - Vector((-1.86, -.05, .5))).to_track_quat("Z", "Y").to_euler(); shine.visible_camera = False  # and for looking at the record
 
 MARGIN = 1.05
 # Where the camera stands, in the site's own numbers (three.js: y up, z toward the door). js/scenes/apartment.js
@@ -77,7 +82,7 @@ def close(t, f, fov, tall=None): f2 = tall or f; return [(tuple(a + b for a, b i
 def bottle(x, y, z, dx=.02): c = (x, y, z); return [((x + dx, y + .035, z + .42), c, 25), ((x + dx, y + .06, z + .52), c, 30)]
 VIEWS = {
     "rest": [((1.66, 1.45, 2.5), (-.5, .76, -1.0), 54), ((1.4, 1.6, 2.5), (.1, .72, -.95), 72)],
-    "books": close((-1.93, .76, -1.40), (.66, .10, .10), 36, (.86, .12, .14)), "laptop": close((-.54, .515, -.37), (.32, .26, .5), 38), "crt": close((-1.78, .62, .05), (.95, .08, .5), 36),
+    "books": close((-1.93, .76, -1.40), (.66, .10, .10), 36, (.86, .12, .14)), "laptop": close((-.54, .515, -.37), (.32, .26, .5), 38), "record": close((-1.88, .62, .02), (.80, .50, .16), 36),
     "jewelry": close((.81, .58, -1.47), (-.16, .26, .26), 30), "photos": [((1.5, 1.48, -.9), (1.6, 1.5, -1.89), 41), ((1.6, 1.5, -.62), (1.6, 1.5, -1.89), 68)],
     **{f"poster{i}": close((-2.0985, 1.6 + (0, .015, -.01, .01)[i], -1.5 + i * .52), (1.15, 0, .12), 36) for i in range(4)},
     "ball": close((.78, .12, .3), (-.25, .3, .55), 36), "rail": [close((-1.8, .93, 1.36), (1.95, .36, .42), 47)[0], close((-1.8, .86, 1.36), (1.5, .3, .2), 52)[1]],
@@ -85,5 +90,5 @@ VIEWS = {
 }
 B = lambda p: Vector((p[0], -p[2], p[1])); cd = bpy.data.cameras.new("cam"); cam = put(bpy.data.objects.new("cam", cd)); S.camera = cam; cd.sensor_fit = "VERTICAL"; cd.clip_start = .01
 for name in args.view.split(","):  # several views in one go: the room is only built once
-    soft.hide_render = not name.startswith("rail"); base, tall = name.removesuffix("-tall"), name.endswith("-tall"); p, t, up = VIEWS[base][tall]; p, t = B(p), B(t); cam.location = p; cam.rotation_euler = (p - t).to_track_quat("Z", "Y").to_euler(); cd.angle_y = 2 * math.atan(math.tan(math.radians(up) / 2) * MARGIN)
+    soft.hide_render = not name.startswith("rail"); shine.hide_render = not name.startswith("record"); base, tall = name.removesuffix("-tall"), name.endswith("-tall"); p, t, up = VIEWS[base][tall]; p, t = B(p), B(t); cam.location = p; cam.rotation_euler = (p - t).to_track_quat("Z", "Y").to_euler(); cd.angle_y = 2 * math.atan(math.tan(math.radians(up) / 2) * MARGIN)
     render(Path(args.out) / f"{name}.exr", args.h, .62 if tall else 2.0, args.s); print("done", name, flush=True)

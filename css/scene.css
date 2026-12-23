@@ -188,7 +188,7 @@ body[data-title="1"]:not(.moving):not(.examining) .site-header :is(.site-name, .
   .site-school { display: block; margin: 2px 0 0; font-size: 14px; }
   .chapters { display: none; }
   .title-card { left: 16px; right: 16px; bottom: 64px; max-width: none; }
-  .title-card::before { inset: -60px -16px -64px; background: linear-gradient(rgb(3 4 4 / 0), rgb(3 4 4 / 0.82) 34%); }
+  .title-card::before { inset: -60px -16px -64px; background: radial-gradient(ellipse 66% 34% at 14% 32%, rgb(3 4 4 / 0.72), rgb(3 4 4 / 0.5) 50%, rgb(3 4 4 / 0)), linear-gradient(rgb(3 4 4 / 0) 18%, rgb(3 4 4 / 0.2) 36%, rgb(3 4 4 / 0.8) 54%); } /* behind the words; lighter on the right, where the cat sits */
   .title-name { font-size: 46px; }
   .title-links { gap: 8px 20px; font-size: 18px; }
   .examine {

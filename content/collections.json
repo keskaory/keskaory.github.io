@@ -1,5 +1,5 @@
 {
-  "_note": "What's in the apartment, shown without any words beside it. Books: a title, or { \"title\": ..., \"cover\": \"assets/books/your-cover.jpg\" } to show the real cover. TV: type is 'loop' (the drifting picture), 'image' (a still, set src), or 'video' (a muted looping mp4/webm you own, set src).",
+  "_note": "What's in the apartment, shown without any words beside it. Books: a title, or { \"title\": ..., \"cover\": \"assets/books/your-cover.jpg\" } to show the real cover.",
   "books": {
     "title": "Manga and books",
     "intro": "",
@@ -109,9 +109,5 @@
         "alt": "Three friends walking at night, in black and white"
       }
     ]
-  },
-  "tv": {
-    "type": "loop",
-    "src": ""
   }
 }

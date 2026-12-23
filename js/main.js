@@ -122,7 +122,7 @@ async function main() {
   content.experience.forEach(e => (homeStop[e.id] = stopIndex("experience")));
   homeStop.magazine = stopIndex("coffee");
   content.fragrances.forEach(f => (homeStop[f.id] = stopIndex("apartment")));
-  ["apt-books", "apt-laptop", "apt-crt", "apt-jewelry", "apt-photos", "apt-volleyball", "apt-rail", ...(content.collections?.posters?.items || []).map(p => `apt-poster-${p.id}`)].forEach(id => (homeStop[id] = stopIndex("apartment")));
+  ["apt-books", "apt-laptop", "apt-record", "apt-jewelry", "apt-photos", "apt-volleyball", "apt-rail", ...(content.collections?.posters?.items || []).map(p => `apt-poster-${p.id}`)].forEach(id => (homeStop[id] = stopIndex("apartment")));
   ["station-letter", "station-ticket", "station-map", "station-train"].forEach(id => (homeStop[id] = stopIndex("station")));
 
   let current = 0;
@@ -407,9 +407,9 @@ async function main() {
   // home) or, for the station, the train itself:
   //   leaving the station: the platform held, doors open | they start to close -> cut | seated in
   //     the carriage, the train pulling out, running, braking into the next stop -> cut
-  //   leaving elsewhere: the place from outside as you go (a car passes; at home the lamp is off)
+  //   leaving elsewhere: the place from outside as you go (a car passes the coffee shop)
   //   arriving at the station: the carriage running in -> cut | the platform, doors opening
-  //   arriving elsewhere: the place from outside (a car passes; at home the lamp comes on) -> cut |
+  //   arriving elsewhere: the place from outside (a car passes the coffee shop) -> cut |
   //     inside, the reverse angle on the same window, a small settle
   // Screen direction holds: the city in the carriage window and the car in the street both run
   // right to left.
@@ -779,7 +779,7 @@ async function main() {
     rig.parallax = mode === "examine" ? 0.004 : 0.01;
     rig.update(dt, t);
     // scenes also hear what is under the pointer, so things can answer it physically
-    active.api.update(t, dt, selected, mode === "rest" ? hovered : null);
+    active.api.update(t, dt, selected, mode === "rest" ? hovered : null, rig.camera);
 
     // focus: slowly pull to whatever is being looked at
     const subject = selected || hovered;

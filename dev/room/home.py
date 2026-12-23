@@ -1,6 +1,6 @@
-"""Home from across the street, at the end of the day: my window dark, then with the lamp on.
+"""Home from across the street, late in the afternoon, by the same sun that comes into the room.
 
-    ~/.venvs/blender/bin/python home.py OUTFOLDER [--view alley-off,alley-on,alley-off-tall] [--h 400] [--s 32]
+    ~/.venvs/blender/bin/python home.py OUTFOLDER [--view alley-off,alley-off-tall] [--h 400] [--s 32]
 
 A small two-storey building, brick and cream, balconies with plants, a maple by the wall. My window is the one in
 room.py, seen from outside (y grows toward the street, and +x is on the left of the picture). The camera stays level
@@ -8,12 +8,12 @@ and the lens is shifted up, so upright things stay upright.
 """
 import argparse, sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cafe"))
 import kit; from kit import *; from street import *
-A = argparse.ArgumentParser(); A.add_argument("out"); A.add_argument("--view", default="alley-on"); A.add_argument("--h", type=int, default=400); A.add_argument("--s", type=int, default=32); args = A.parse_args()
+A = argparse.ArgumentParser(); A.add_argument("out"); A.add_argument("--view", default="alley-off"); A.add_argument("--h", type=int, default=400); A.add_argument("--s", type=int, default=32); args = A.parse_args()
 r = random.Random(12)
 cream = mat("render", "#d9cdb6", .93, scan="plaster", size=3.2, bump=.25); stone = mat("stone", "#c9bda8", .85, scan="concrete", size=1.6, bump=.25)
 wood = mat("wood", "#5a3a26", .5, scan="walnut", size=.8, bump=.15); soffit = mat("soffit", "#9a6a43", .6, scan="walnut", size=1.2, bump=.15); door = mat("door", "#7a4528", .45, scan="walnut", size=.7, bump=.2)
 iron = mat("iron", "#22282a", .45, .4); roof = mat("roof", "#2d3033", .55, .3); clay = mat("clay", "#a9603f", .85); white = mat("glazed", "#d8d5cc", .35); char = mat("charcoal pot", "#34363a", .6); soil = mat("soil", "#2a211a", 1)
-dark = mat("dark room", "#16181b", .95); walls = mat("room walls", "#d6ccb6", .92); cloth = [mat(f"curtain {i}", c, .95, scan="linen", size=.4, bump=.3) for i, c in enumerate(("#8f9ba0", "#cfc4ae", "#b9b4a6"))]
+dark = mat("dark room", "#4a443c", .95); china = mat("lamp glass", "#e8e2d4", .3); walls = mat("room walls", "#d6ccb6", .92); cloth = [mat(f"curtain {i}", c, .95, scan="linen", size=.4, bump=.3) for i, c in enumerate(("#8f9ba0", "#cfc4ae", "#b9b4a6"))]
 pane = bpy.data.materials.new("pane"); pane.use_nodes = True; N, L = pane.node_tree.nodes, pane.node_tree.links; N.clear(); t = N.new("ShaderNodeBsdfTransparent"); g = N.new("ShaderNodeBsdfGlossy"); g.inputs["Roughness"].default_value = .02; f = N.new("ShaderNodeFresnel"); f.inputs[0].default_value = 1.35; x = N.new("ShaderNodeMixShader"); o = N.new("ShaderNodeOutputMaterial"); L.new(f.outputs[0], x.inputs[0]); L.new(t.outputs[0], x.inputs[1]); L.new(g.outputs[0], x.inputs[2]); L.new(x.outputs[0], o.inputs[0])
 # brick, laid out in the wall's own metres so the courses run on across every piece
 brick = mat("brick", "#9a5a42", .88); N, L = brick.node_tree.nodes, brick.node_tree.links; b = next(n for n in N if n.type == "BSDF_PRINCIPLED"); ge = N.new("ShaderNodeNewGeometry"); sp = N.new("ShaderNodeSeparateXYZ"); co = N.new("ShaderNodeCombineXYZ"); ad = N.new("ShaderNodeMath"); bt = N.new("ShaderNodeTexBrick"); no = N.new("ShaderNodeTexNoise"); mx = N.new("ShaderNodeMix"); bu = N.new("ShaderNodeBump")
@@ -57,15 +57,13 @@ box(BX0 - .01, BX1 + .01, F - .1, F + .03, -.38, -.24, stone, .006); box(BX0 - .
 SL = -.2; ups = [(2.9, 5.1, SL + .06, SL + 2.25), (6.9, 9.1, SL + .06, SL + 2.25)]; entry = (3.15, 4.2, FLOOR + .15, FLOOR + 2.35); entry2 = (10.15, 11.2, FLOOR + .15, FLOOR + 2.35); win = (5.5, 7.1, FLOOR + .95, FLOOR + 2.3)
 wall(BX1, END, G, cream, [*ups, entry, entry2, win])
 opening(*ups[0], G, (.3, .14), cloth[1], [(.5, .07)]); opening(*ups[1], G, (.5, .5), cloth[2], [(.5, .07)]); opening(*win, G, (.3, .34), cloth[1], [(.5, .06)], (.5,), True)
-neighbour = lamp("POINT", "neighbour", energy=34, color=lin("#ff9a4c"), shadow_soft_size=.15); neighbour.location = (6.3, G - 1.3, FLOOR + 2.1)
 for a, b, c, d in (entry, entry2):
     box(a, b, G - .16, G - .1, c, d, door, .004); [box(q[0], q[1], G - .2, G + .02, q[2], q[3], wood, .006) for q in ((a - .07, a, c, d + .07), (b, b + .07, c, d + .07), (a, b, d, d + .07))]
     for i in range(1, 6): box(a + (b - a) * i / 6 - .006, a + (b - a) * i / 6 + .006, G - .101, G - .096, c, d, wood, 0)
     tube([(b - .12, G - .04, c + .85), (b - .12, G - .04, c + 1.35)], .014, iron); [tube([(b - .12, G - .1, z), (b - .12, G - .04, z)], .009, iron) for z in (c + .9, c + 1.3)]
     box(a - .35, b + .35, G, F + .55, FLOOR, FLOOR + .15, stone, .012)
-    # a small lamp beside the door
-    lx = b + .34; lz = FLOOR + 1.95; box(lx - .05, lx + .05, G, G + .03, lz - .1, lz + .1, iron, .004); tube([(lx, G + .02, lz + .06), (lx, G + .12, lz + .06)], .01, iron); lathe([(0, .11), (.075, .1), (.08, .085)], iron, (lx, G + .12, lz)); lathe([(0, -.1), (.05, -.09), (.062, 0), (.055, .085)], glow("porch", "#ffc27a", 5), (lx, G + .12, lz))
-    porch = lamp("POINT", "porch", energy=9, color=lin("#ffb468"), shadow_soft_size=.07); porch.location = (lx, G + .28, lz - .02)
+    # a small lamp beside the door, off: the sun is still up
+    lx = b + .34; lz = FLOOR + 1.95; box(lx - .05, lx + .05, G, G + .03, lz - .1, lz + .1, iron, .004); tube([(lx, G + .02, lz + .06), (lx, G + .12, lz + .06)], .01, iron); lathe([(0, .11), (.075, .1), (.08, .085)], iron, (lx, G + .12, lz)); lathe([(0, -.1), (.05, -.09), (.062, 0), (.055, .085)], china, (lx, G + .12, lz))
 # the balcony: a slab carried out of the wall, a thin rail with a wooden top
 Y1 = F + .75; box(BX1, END, G, Y1, SL - .14, SL, stone, .01)
 for z in (SL + .1, SL + .93): box(BX1, END, Y1 - .075, Y1 - .045, z, z + .025, iron, .003)
@@ -183,15 +181,15 @@ street()
 plant(8.6, 7.4, 11.5, 5, gr[2], 60, 1.15, .05)  # a street tree on this side, its branches over the top of the picture
 n = 260; v = np.stack([rng.uniform(-6.6, 2, n), F + .3 + rng.exponential(1.1, n), np.full(n, FLOOR + .01)], 1); leaves(v, .004, 1, .045, red[0])
 
-# ---------------------------------------------------------------- light: a low sun through the leaves, a soft evening sky
-to = SUN.normalized(); sun = lamp("SUN", "sun", energy=2.3, angle=math.radians(1.3), color=lin("#ff9c5c")); sun.rotation_euler = to.to_track_quat("Z", "Y").to_euler()
-w = bpy.data.worlds.new("dusk"); S.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; bg = next(n for n in N if n.type == "BACKGROUND"); co = N.new("ShaderNodeTexCoord"); sp = N.new("ShaderNodeSeparateXYZ"); cr = N.new("ShaderNodeValToRGB"); L.new(co.outputs["Generated"], sp.inputs[0]); L.new(sp.outputs[2], cr.inputs[0]); L.new(cr.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = .6
-e = cr.color_ramp.elements; e[0].position = 0; e[0].color = (*lin("#d9ab94"), 1); e[1].position = .9; e[1].color = (*lin("#2f4a70"), 1); q = e.new(.2); q.color = (*lin("#a9a6b2"), 1); q = e.new(.45); q.color = (*lin("#5f7a9c"), 1)
-bulb = lamp("POINT", "my lamp", energy=250, color=lin("#ff9a48"), shadow_soft_size=.1); bulb.location = (.83, 1.45, 1.25)
-shade = lathe([(0, .42), (.085, .42), (.085, 0), (0, 0)], glow("paper", "#ffab58", 8)); shade.location = (.83, 1.6, .56)
+# ---------------------------------------------------------------- light: the same sun and sky as in room.py; change them together
+to = SUN.normalized(); sun = lamp("SUN", "sun", energy=17, angle=math.radians(.9), color=lin("#ffbd80")); sun.rotation_euler = to.to_track_quat("Z", "Y").to_euler()
+w = bpy.data.worlds.new("dusk"); S.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; bg = next(n for n in N if n.type == "BACKGROUND"); co = N.new("ShaderNodeTexCoord"); sp = N.new("ShaderNodeSeparateXYZ"); cr = N.new("ShaderNodeValToRGB"); L.new(co.outputs["Generated"], sp.inputs[0]); L.new(sp.outputs[2], cr.inputs[0]); L.new(cr.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 1.5
+e = cr.color_ramp.elements; e[0].position = 0; e[0].color = (*lin("#f0a873"), 1); e[1].position = .75; e[1].color = (*lin("#4a6a8c"), 1); q = e.new(.09); q.color = (*lin("#e8bd97"), 1); q = e.new(.25); q.color = (*lin("#9fb0ba"), 1)
+# the sun that's come into my room, off the floor and the bed and up onto the walls
+inside = lamp("AREA", "sun in my room", shape="RECTANGLE", size=2.6, size_y=2.6, energy=95, color=lin("#ffd9ae")); inside.location = (0, -.2, .7); inside.rotation_euler = (math.pi, 0, 0); inside.visible_camera = inside.visible_glossy = False
 
 VIEWS = {False: ((-4.6, 15.2, -1.5), (1.05, .05), 8.7), True: ((-3.6, 15.2, -1.5), (-.75, .35), 9.4)}  # where it stands, the point on the front it looks at (x, z), how much height it takes in there
 cd = bpy.data.cameras.new("cam"); cam = put(bpy.data.objects.new("cam", cd)); S.camera = cam; cd.sensor_fit = "VERTICAL"
 for name in args.view.split(","):
-    tall = name.endswith("-tall"); p, (lx, lz), take = VIEWS[tall]; d = Vector((lx - p[0], F - p[1], 0)); cam.location = p; cam.rotation_euler = (math.radians(90), 0, math.atan2(-d.x, d.y)); cd.angle_y = 2 * math.atan(take / 2 / d.length); cd.shift_y = (lz - p[2]) / take; bulb.hide_render = shade.hide_render = "off" in name
+    tall = name.endswith("-tall"); p, (lx, lz), take = VIEWS[tall]; d = Vector((lx - p[0], F - p[1], 0)); cam.location = p; cam.rotation_euler = (math.radians(90), 0, math.atan2(-d.x, d.y)); cd.angle_y = 2 * math.atan(take / 2 / d.length); cd.shift_y = (lz - p[2]) / take
     render(Path(args.out) / f"{name}.exr", args.h, .62 if tall else 2.0, args.s); print("done", name, flush=True)

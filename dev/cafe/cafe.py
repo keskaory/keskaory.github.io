@@ -233,7 +233,7 @@ def tree(x, y, h, seed, m, per=38):
             for i in range(3 if depth else 4): a = r.uniform(0, 6.28); s = r.uniform(.55, 1.0); nd = (d + Vector((math.cos(a) * s, math.sin(a) * s, r.uniform(-.1, .35)))).normalized(); grow(pts[-1 if i else -2], nd, l * r.uniform(.6, .8), rad * .58, depth + 1)
     grow((x, y, -.3), (r.gauss(0, .07), r.gauss(0, .07), 1), h * .24, h * .019, 0); leaves(tips, .3, per, .07, m)
 tree(-2.5, 5.6, 6.5, 3, leaf[0], 30); tree(1.9, 7.2, 7.5, 11, leaf[1], 30); tree(-.5, 10.5, 9, 21, leaf[0], 24); tree(4.6, 10, 8, 31, leaf[1], 20)
-layer("ground"); box(-30, 30, DEEP, 9 if args.view.startswith("street") else 2.4, -.25, -.12, mat("path", "#8f8672", .9, scan="concrete", size=3), 0); box(-40, 40, 2.4, 40, -.3, -.13, mat("grass", "#68744a", .95), 0); layer("garden")
+layer("ground"); box(-30, 30, DEEP, 2.4, -.25, -.12, mat("path", "#8f8672", .9, scan="concrete", size=3), 0); box(-40, 40, 2.4, 40, -.3, -.13, mat("grass", "#68744a", .95), 0); layer("garden")
 leaves([(rng.uniform(-9, 9), 9.4 + rng.uniform(-.35, .35), rng.uniform(0, 1.0)) for _ in range(700)], .16, 26, .05, leaf[1])  # a hedge
 for i, (yy, top, n, m) in enumerate([(14, 3.0, 700, leaf[1]), (18, 6.5, 1300, leaf[0])]):  # trees behind trees, thinning toward the top so the sky comes through
     q = rng.uniform(-13, 13, n); z = top * rng.beta(1.3, 1.6, n) * (.75 + .35 * np.sin(q * 1.1 + i * 2)); leaves(np.stack([q, yy + rng.uniform(-1, 1, n), z], 1), .3, 16, .11, m)
@@ -311,9 +311,8 @@ if STREET:  # the light out here: a tree and the next building throw their shade
     layer("shade"); at = lambda x, z, d: Vector((x, .4, z)) + to * d; tips = []
     for x, z, d, rad, k in [(-2.7, 3.2, 4.2, 1.5, 150), (-1.0, 4.6, 4.4, 1.1, 90), (-3.6, 1.6, 4.0, 1.0, 70), (.6, 5.6, 4.6, .9, 50)]: c = at(x, z, d); tips += [(c.x + rad * R.gauss(0, .5), c.y + rad * R.gauss(0, .4), c.z + rad * R.gauss(0, .45)) for _ in range(k)]
     leaves(tips, .16, 26, .075, leaf[0]); c = at(6.7, 4.2, 9); e = box(-3, 3, -.1, .1, -7, 7, black, 0); e.location = c; e.rotation_euler = (0, math.radians(-24), 0)
-    for x, y in [(-1.05, -.95), (.2, -1.3)]:
-        layer("front"); lathe([(.03, .15), (.045, .14), (.06, .1), (.13, .03), (.15, 0), (.148, 0), (.127, .03), (.055, .1), (.03, .14)], MATS["shade"], (x, y, 2.1), 64); tube([(x, y, 2.24), (x, y, H)], .003, black); lathe([(0, -.03), (.02, -.022), (.029, 0), (.02, .03), (0, .05)], glow("bulb", "#ffae5a", 160), (x, y, 2.13), 24)
-    lt = lamp("AREA", "inside", energy=50, size=2.5, color=lin("#ffc684")); lt.location = (-.4, -2.6, 3.2)
+    # inside, the same room as in the other picture: no lamps but the one over the counter; enough light on the walls to see them by from out here
+    for x, y, e in [(-.4, -1.9, 190), (-.3, -4.2, 120)]: lt = lamp("AREA", "inside", energy=e, size=2.2, color=lin("#f1f0e2")); lt.location = (x, y, 3.1); lt.visible_glossy = False
 if args.haze:  # dust in the air, so the sun shows as it comes in
     m = bpy.data.materials.new("air"); m.use_nodes = True; N = m.node_tree.nodes; N.clear(); v = N.new("ShaderNodeVolumeScatter"); v.inputs["Density"].default_value = args.haze; v.inputs["Anisotropy"].default_value = .55; o = N.new("ShaderNodeOutputMaterial"); m.node_tree.links.new(v.outputs[0], o.inputs["Volume"]); layer("air"); box(X0 + .01, X1 - .01, Y1 + .01, -.08, .01, H - .01, m, 0, "air")
 S.render.engine = "CYCLES"; pr = bpy.context.preferences.addons["cycles"].preferences; pr.compute_device_type = "METAL"; pr.get_devices()

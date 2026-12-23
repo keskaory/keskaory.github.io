@@ -8,6 +8,7 @@
 //
 // Coordinates: metres; the floor at y = 0, the window wall at z = 0, the room toward +z.
 import * as THREE from "three";
+import { createCat } from "../objects/cat.js";
 import { createMenu } from "../objects/menu.js";
 import { steam } from "../objects/steam.js";
 import { makeHandle, pose } from "../core/handling.js";
@@ -52,9 +53,10 @@ export function buildCafe(scene, content, { reducedMotion = false } = {}) {
     const garden = stirring(picture(`cafe/${inName}-garden`)), bare = cutout(picture(`cafe/${inName}-bare`));
     const patch = hang(I, 2.75, bare, 3, I.bare); patch.visible = false;
     inside.add(hang(I, 8, garden, 0), hang(I, 3.6, cutout(picture(`cafe/${inName}-room`)), 1), hang(I, 2.76, cutout(picture(`cafe/${inName}-things`)), 2), patch);
+    const cat = createCat(I, `cafe-${key}`, 3.5, 1.5, { reducedMotion }); inside.add(cat.mesh); // on the sill
     const front = hang(O, 6.8, new THREE.MeshBasicMaterial({ map: picture(`cafe/${outName}`) }), 0); outside.add(front);
     inside.visible = outside.visible = false; scene.add(inside, outside);
-    return (sets[key] = { I, O, inside, outside, garden, patch, front });
+    return (sets[key] = { I, O, inside, outside, garden, patch, front, cat });
   }
   let now = setFor(portrait()), lit = false;
   const live = new THREE.Group(); scene.add(live); // what's real inside
@@ -122,7 +124,7 @@ export function buildCafe(scene, content, { reducedMotion = false } = {}) {
     restFocus: () => MENU,
     dof: { rest: 0, examine: 0.022 },
     lights: {},
-    update(t, dt, held, hovered) {
+    update(t, dt, held, hovered, camera) {
       if (sets[portrait() ? "tall" : "wide"] !== now) dress();
       push += dt; now.front.scale.setScalar(1 + (reducedMotion ? 0 : Math.min(push, 6) * 0.006));
       handle.update(dt, held === artifact, reducedMotion);
@@ -131,7 +133,7 @@ export function buildCafe(scene, content, { reducedMotion = false } = {}) {
       const gone = THREE.MathUtils.smoothstep(handle.progress, LEAD, LEAD + 0.35); // its shadow leaves the table with it
       now.patch.visible = gone > 0; now.patch.material.opacity = gone;
       menu.group.updateMatrixWorld(); artifact.focus.setFromMatrixPosition(menu.group.matrixWorld);
-      menu.update(dt);
+      menu.update(dt); if (!lit) now.cat.update(t, dt, camera);
       const st = reducedMotion ? 3 : t;
       vapour.material.uniforms.time.value = st * 0.55; now.garden.uniforms.time.value = motes.material.uniforms.time.value = reducedMotion ? 0 : t;
       motes.visible = handle.progress < 0.5;

@@ -14,6 +14,7 @@ import * as THREE from "three";
 import { ledBoard, ticketTexture, routeMap } from "../objects/station-textures.js";
 import { createLetter } from "../objects/paper.js";
 import { cutout, developed, dust, film, hang, heldBefore, picture, portrait, stand } from "../objects/plates.js";
+import { createCat } from "../objects/cat.js";
 import { makeHandle, pose } from "../core/handling.js";
 import { linkOr } from "../lib/content.js";
 
@@ -79,6 +80,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
       set.plates[n] = hang(VIEWS[name], DEPTH[n], n === "ride" ? cutout(map) : new THREE.MeshBasicMaterial({ map }), 0);
       set.plates[n].visible = false; scene.add(set.plates[n]);
     }
+    set.cat = createCat(set.V.rest, `station-${key}`, DEPTH.rest - 0.03, 2, { reducedMotion }); set.cat.mesh.visible = false; scene.add(set.cat.mesh);
     if (!reducedMotion) { set.film = film(tall ? "station/film-tall" : "station/film"); set.screen = hang(set.V.rest, DEPTH.rest - 0.02, set.film.material, 1); set.screen.visible = false; scene.add(set.screen); }
     return set;
   }
@@ -87,7 +89,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     const set = setFor(portrait());
     if (set !== now) { now?.film?.stop(); now = set; if (act) settle(); }
     view = name;
-    Object.values(sets).forEach(s => { for (const n in s.plates) s.plates[n].visible = s === now && n === view; if (s.screen) s.screen.visible = false; });
+    Object.values(sets).forEach(s => { for (const n in s.plates) s.plates[n].visible = s === now && n === view; if (s.screen) s.screen.visible = false; s.cat.mesh.visible = false; });
     outside.visible = view === "ride"; live.visible = view === "rest"; mapFace.visible = view === "rest" || view === "map";
   }
   const shot = (name, lean) => stand(setFor(portrait()).V[name], portrait() ? null : lean);
@@ -205,7 +207,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
       alight(rig) { ride = null; rig.sway = 0; show("rest"); run("open"); },
     },
     reset() { waiting = false; if (ride) ride.rig.sway = 0; ride = null; settle(); show("rest"); },
-    update(t, dt, picked, hovered) {
+    update(t, dt, picked, hovered, camera) {
       if (setFor(portrait()) !== now) show();
       if (waiting) { waiting = false; if (now.film?.ready) run("arrive"); } // not here yet: the train is already in
       if (act) {
@@ -221,6 +223,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
         now.screen.visible = view === "rest" && u.value > 0;
         now.plates.rest.visible = view === "rest" && !(act === "arrive" && !now.film.showing); // not the train, before it's come
       }
+      now.cat.mesh.visible = now.plates.rest.visible || !!now.screen?.visible; if (now.cat.mesh.visible) now.cat.update(t, dt, camera);
 
       for (const k of ["ticket", "letter"]) {
         const a = artifacts.find(x => x.id === `station-${k}`); if (!a) continue;
