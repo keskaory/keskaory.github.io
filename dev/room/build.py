@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent / "ca
 A = argparse.ArgumentParser(); A.add_argument("--draft", action="store_true"); A.add_argument("--again", nargs="*", default=[]); A.add_argument("--develop", nargs="*"); a = A.parse_args()
 RAW = Path.home() / "Library/Caches/room" / ("draft" if a.draft else "raw"); OUT = HERE.parents[1] / "assets/room"; RAW.mkdir(parents=True, exist_ok=True); OUT.mkdir(parents=True, exist_ok=True)
 EV = {"rest": 1.1, "books": 1.65, "laptop": 1.1, "record": 1.25, "jewelry": .9, "photos": 2.4, **{f"poster{i}": 1.6 for i in range(4)}, "ball": 1.0, "rail": 1.2, **{f"bottle{i}": 1.0 for i in range(3)}, "alley-off": -.9}
-SIZE = lambda n: ((480, 24) if a.draft else ((1700, 128) if n.endswith("-tall") else (1400, 128)) if n.startswith("rest") else ((1900, 96) if n.endswith("-tall") else (1500, 96)) if n.startswith("books") else ((1500, 96) if n.endswith("-tall") else (1100, 96)))
+SIZE = lambda n: ((480, 24) if a.draft else ((1700, 128) if n.endswith("-tall") else (1400, 128)) if n.startswith("rest") else ((1900, 96) if n.endswith("-tall") else (1500, 96)) if n.startswith(("books", "laptop")) else ((1500, 96) if n.endswith("-tall") else (1100, 96)))
 names = [n + t for n in EV for t in ("", "-tall")]
 if a.develop is None:
     groups = {}

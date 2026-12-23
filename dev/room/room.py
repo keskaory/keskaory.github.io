@@ -58,6 +58,14 @@ z = np.load(Path(__file__).with_name("duvet.npz")); d = mesh("duvet", z["v"], z[
 # the manga: a full bookcase, with five covers leaning on the wall on top
 from shelf import shelf; shelf()
 
+# the laptop: this site, open on its first scene (screen.jpg is a screenshot of it in a browser)
+lcd = next(m for m in bpy.data.materials if m.use_nodes and any(n.type == "TEX_IMAGE" and n.image and n.image.name == "Image_75" for n in m.node_tree.nodes))
+for n in lcd.node_tree.nodes:
+    if n.type == "TEX_IMAGE": n.image = bpy.data.images.load(str(Path(__file__).with_name("screen.jpg"))); n.interpolation = "Cubic"
+    if n.type == "MIX": [setattr(i, "default_value", (.8, .8, .8, 1)) for i in n.inputs if i.type == "RGBA" and not i.is_linked]
+for o in S.objects:  # the model's pictures are stored top down
+    if o.type == "MESH" and lcd.name in o.data.materials: [setattr(l, "uv", (l.uv[0], 1 - l.uv[1])) for l in o.data.uv_layers[0].data]
+
 # the record player, on the low cabinet, both square to the wall
 from record import record_player
 CAB = (-1.868, -.02); thing[61].matrix_world = Matrix.Translation((*CAB, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z"); group(record_player(), (*CAB, .4175), math.pi / 2)
