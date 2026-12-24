@@ -66,6 +66,14 @@ for n in lcd.node_tree.nodes:
 for o in S.objects:  # the model's pictures are stored top down
     if o.type == "MESH" and lcd.name in o.data.materials: [setattr(l, "uv", (l.uv[0], 1 - l.uv[1])) for l in o.data.uv_layers[0].data]
 
+# the Polaroids, developed and written on by dev/polaroids.py (turned over: the model's pictures are stored top down)
+old = sorted((q for q in bpy.data.images if tuple(q.size) == (640, 768)), key=lambda q: int(q.name.split("_")[-1])); assert len(old) == 13, len(old)
+for q, f in zip(old, sorted((Path(__file__).parent / "cards").glob("*.jpg")), strict=True):
+    c = bpy.data.images.load(str(f)); px = np.empty(len(c.pixels), np.float32); c.pixels.foreach_get(px); c.pixels.foreach_set(px.reshape(c.size[1], -1)[::-1].ravel()); c.update()
+    for m in bpy.data.materials:
+        for n in (m.node_tree.nodes if m.use_nodes else []):
+            if n.type == "TEX_IMAGE" and n.image == q: n.image = c
+
 # the record player, on the low cabinet, both square to the wall
 from record import record_player
 CAB = (-1.868, -.02); thing[61].matrix_world = Matrix.Translation((*CAB, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z"); group(record_player(), (*CAB, .4175), math.pi / 2)
@@ -99,7 +107,7 @@ def bottle(x, y, z, dx=.02): c = (x, y, z); return [((x + dx, y + .035, z + .42)
 VIEWS = {
     "rest": [((1.66, 1.45, 2.5), (-.5, .76, -1.0), 54), ((1.4, 1.6, 2.5), (.1, .72, -.95), 72)],
     "books": [close((-1.93, .62, -1.27), (.98, .15, .07), 36)[0], close((-1.93, .62, -1.24), (1.36, .14, .03), 36)[1]], "laptop": close((-.54, .515, -.37), (.32, .26, .5), 38), "record": close((-1.88, .62, .02), (.80, .50, .16), 36),
-    "jewelry": close((.81, .58, -1.47), (-.16, .26, .26), 30), "photos": [((1.5, 1.48, -.9), (1.6, 1.5, -1.89), 41), ((1.6, 1.5, -.62), (1.6, 1.5, -1.89), 68)],
+    "jewelry": close((.81, .58, -1.47), (-.16, .26, .26), 30), "photos": [((1.5, 1.48, -.9), (1.6, 1.5, -1.89), 34), ((1.6, 1.5, -.62), (1.6, 1.5, -1.89), 63)],
     **{f"poster{i}": close((-2.0985, 1.6 + (0, .015, -.01, .01)[i], -1.5 + i * .52), (1.15, 0, .12), 36) for i in range(4)},
     "ball": close((.78, .12, .3), (-.25, .3, .55), 36), "rail": [close((-1.8, .93, 1.36), (1.95, .36, .42), 47)[0], close((-1.8, .86, 1.36), (1.5, .3, .2), 52)[1]],
     "bottle0": bottle(.99, .62, -1.68, -.14), "bottle1": bottle(1.02, .61, -1.55), "bottle2": bottle(1.07, .61, -1.44),

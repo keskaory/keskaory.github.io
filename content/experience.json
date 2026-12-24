@@ -9,16 +9,16 @@
       "location": "Berkeley, CA",
       "summary": "How should a free research platform charge for AI without pushing researchers away?",
       "scan": {
-        "did": "Co-managed a 12-week project with 6 consultants on how a free research platform should charge for AI.",
-        "result": "Our upload test found that sending 20 small files in one message cost about 94% less per file than sending them one at a time."
+        "did": "Pitched and won Sage, a biomedical research nonprofit, as a client. Then co-managed 6 consultants for 12 weeks to work out how its free research platform should charge for AI.",
+        "result": "We took a 4-tier pricing plan to Sage's President and CEO, and showed that costs could be cut before charging anyone."
       },
       "responsibilities": [
         "Pitched and won Sage, a biomedical research nonprofit, as a client for Cornerstone, a UC Berkeley student consulting group.",
         "Co-managed the 12-week project with one other PM: client check-ins, research plan, weekly assignments for 6 consultants, and review of their work."
       ],
       "contributions": [
-        "Asked Sage for exact token counts and costs instead of ranges. With them, our cost team built a formula that matched the AI bill to the cent over 11 days.",
-        "Pushed the team to test instead of estimate. Across 13 uploads, sending 20 small files in one message cost about 94% less per file than sending them one at a time.",
+        "Asked Sage for exact token counts and costs instead of ranges. With them, our cost team built a formula that matched the AI bill to the cent.",
+        "Pushed the team to run 13 test uploads instead of estimating. They showed that cost depends more on how many messages you send than how many files, so batching 20 small files cut the cost per file by about 94%.",
         "Helped shape a 4-tier, credit-based plan ($0, $20, $100 and custom), and set the $20 plan's credits so a full month of use stays under its price.",
         "Opened our final presentation to Sage's President and CEO and leadership team."
       ],
@@ -33,17 +33,9 @@
             "items": [
               "Found out what AI really costs, using token and cost data from real use.",
               "Studied how people use it, and compared how similar research platforms charge.",
-              "Surveyed 42 people on what they'd pay.",
-              "Ran 13 test uploads after the midterm, to replace estimates with measurements.",
+              "Surveyed 42 researchers on what they'd pay.",
+              "Ran 13 test file uploads on the Synapse platform after the midterm, using synthetic data.",
               "Turned it all into pricing tiers, rules for when to charge, and a calculator Sage can use."
-            ]
-          },
-          {
-            "heading": "What we found",
-            "items": [
-              "The number of messages mattered more than the number of files. That 94% saving is from one batch test with small, made-up files, but it pointed to an easy way to cut costs.",
-              "People won't pay much. 86% of respondents would personally pay $25 a month or less, including 29% who would pay nothing. The survey was small and shared through our own channels, so it shows direction, not proof.",
-              "The problem was growth, not today's bill. That moved the question from \"what should Sage charge?\" to \"when should it start, and what has to be ready first?\""
             ]
           },
           {
@@ -57,14 +49,19 @@
           },
           {
             "heading": "What came out of it",
-            "body": "Sage's leadership came to the final, and afterward Sage asked for the presentation, the calculator and the survey results."
+            "items": [
+              "During the project, Sage opened its data portal chatbot to the public. Our client contact, a technical product manager, said our cost work was a big factor.",
+              "Our team presented the final plan to Sage's leadership, including the President and CEO, CTO, Chief of Staff, Director of Product Innovation and Director of Partnerships.",
+              "Afterward, Sage asked for the presentation, the calculator and the survey results."
+            ]
           },
           {
             "heading": "What I'd do differently",
             "body": "Real data arrived about a month in. Asking for it in week 1 would have saved us a lot of guesswork. I'd also test real papers: our uploads were small, made-up files, and we never tried a real 50-page one."
           }
         ]
-      }
+      },
+      "evidence": null
     },
     {
       "id": "slack",
@@ -74,8 +71,8 @@
       "location": "Berkeley, CA",
       "summary": "Sizing the U.S. college market and how Slack could win it.",
       "scan": {
-        "did": "Sized the U.S. college market, co-wrote the interview guide and helped run 12 student interviews.",
-        "result": "Put the reachable market at $84.8M with 8% adoption, and presented the case for selling to universities instead of students."
+        "did": "Sized the U.S. college market for Slack, then helped run 12 student interviews to learn what would get them to use it.",
+        "result": "Students told us they follow their friends and wouldn't pay for it, so I presented the case for selling to universities instead."
       },
       "responsibilities": [
         "Client project with Cornerstone, a UC Berkeley student consulting group.",
@@ -86,7 +83,29 @@
         "Ran student interviews (12 across 3 of us). Students follow their friends to an app, and they won't pay $87 a year while free tools exist.",
         "Presented 2 of the team's 4 recommendations, built on that finding: sell to universities, not students, and fold the cost into tuition so a whole campus joins at once."
       ],
-      "caseStudy": null
+      "caseStudy": null,
+      "evidence": {
+        "type": "bars",
+        "rows": [
+          {
+            "label": "All U.S. higher ed",
+            "text": "$1.7B",
+            "value": 1700
+          },
+          {
+            "label": "Four-year students",
+            "text": "$1.06B",
+            "value": 1060
+          },
+          {
+            "label": "At 8% adoption",
+            "text": "$84.8M",
+            "value": 84.8,
+            "best": true
+          }
+        ],
+        "caption": "My market sizing, per year. The last bar runs from $53M to $117M at 5% to 11% adoption."
+      }
     },
     {
       "id": "ibm-aws",
@@ -96,8 +115,8 @@
       "location": "Berkeley, CA",
       "summary": "Designing a developer community for AWS Marketplace.",
       "scan": {
-        "did": "Planned a developer community that connects AWS Marketplace with IBM's training.",
-        "result": "Benchmarked 5 rival communities, then designed the member tiers, discussion spaces and a 6-step developer journey."
+        "did": "Compared 5 rival developer communities, then planned one for IBM on AWS Marketplace: who joins, where they talk, and who moderates.",
+        "result": "Designed how one login could follow a developer from buying a tool, to learning it, to getting help."
       },
       "responsibilities": [
         "Client project with Cornerstone, a UC Berkeley student consulting group.",
@@ -108,7 +127,16 @@
         "Designed how the hub connects AWS Marketplace, IBM SkillsBuild and the community, so one login, earned badges and deploy status follow a developer through a 6-step journey.",
         "Wireframed the community entry page from user research and co-built the learning-path screens."
       ],
-      "caseStudy": null
+      "caseStudy": null,
+      "evidence": {
+        "type": "flow",
+        "rows": [
+          "AWS Marketplace",
+          "IBM SkillsBuild",
+          "Developer community"
+        ],
+        "caption": "The three places the plan connects."
+      }
     },
     {
       "id": "armor-lab",
@@ -116,19 +144,30 @@
       "role": "Student Research Assistant",
       "dates": "Jun 2024 – Aug 2024",
       "location": "La Jolla, CA",
-      "summary": "Testing whether low-cost motion tape can flag uneven form.",
+      "summary": "Wearable sensors that show a lifter which side is doing the work.",
       "scan": {
-        "did": "Turned readings from 4 wearable strain sensors into a dataset of 30 deadlift sets.",
-        "result": "Replaced a score that couldn't tell lifters which side to fix with one that does, and presented it to UCSD faculty."
+        "did": "Turned raw signals from 4 carbon-nanotube sensors into two scores a lifter can use, one for balance and one for effort, by decoding, cleaning and smoothing 30 deadlift sets (about 150 reps) in MATLAB.",
+        "result": "Made the balance score show which side to fix, on a scale from –5 to +5, by rebuilding my first version, which only showed that something was off. Presented it to UCSD faculty."
       },
       "responsibilities": [
-        "Turned raw readings from 4 wearable strain sensors into a MATLAB dataset of 30 deadlift sets (5 lifters, 6 conditions)."
+        "Built a clean dataset of 30 deadlift sets from 5 lifters by decoding raw output from 4 wearable strain sensors, then setting each one to a baseline and smoothing it in MATLAB.",
+        "Tested the sensors under 6 conditions, including a plank under one foot, uneven weight and a band pulling to one side, to see how each one shifted the load."
       ],
       "contributions": [
-        "Replaced an asymmetry score that couldn't tell lifters which side to fix with a signed index from –5 to +5.",
-        "Presented the findings to UCSD faculty: experienced lifters showed smaller gaps between left and right."
+        "Made the balance score useful, on a scale from –5 to +5, by redesigning my first version, which couldn't tell lifters which side to fix.",
+        "Created a 0 to 10 effort score by combining sensor strain with the weight on the bar, so lifters can compare sets.",
+        "Presented the results to UCSD faculty: of the 5 lifters, the more experienced ones had smaller gaps between left and right."
       ],
-      "caseStudy": null
+      "caseStudy": null,
+      "evidence": {
+        "type": "flow",
+        "rows": [
+          "4 sensors",
+          "30 deadlift sets",
+          "Balance and effort scores"
+        ],
+        "caption": "On the balance score, the sign shows which side is pulling harder."
+      }
     }
   ]
 }

@@ -35,6 +35,7 @@ export class Interaction {
     this.ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(this.ndc, this.camera);
     const hit = this.ray.intersectObjects(this.hits, false)[0];
+    this.at = hit?.uv; // where on it
     return hit ? hit.object.userData.id : null;
   }
 
@@ -77,12 +78,12 @@ export class Interaction {
     const id = this.pick(e);
     if (e.pointerType !== "mouse") {
       // touch: the first tap names a thing, the second opens it; with no name to show, one tap opens it
-      if (id && (id === this.hovered || this.h.wordless?.(id))) this.h.select?.(id);
+      if (id && (id === this.hovered || this.h.wordless?.(id))) this.h.select?.(id, this.at);
       else if (id) this.setHover(id);
       else { this.setHover(null); this.h.empty?.(); }
       return;
     }
-    if (id) this.h.select?.(id);
+    if (id) this.h.select?.(id, this.at);
     else this.h.empty?.();
   }
 }

@@ -1,5 +1,5 @@
 // experience.html?id=  Built from content/experience.json.
-import { startPage, escapeHTML, sampleNote, sections, list, siblings, notFound, setBack } from "./common.js";
+import { startPage, escapeHTML, sampleNote, evidence, sections, list, siblings, notFound, setBack } from "./common.js";
 import { urls } from "../lib/content.js";
 
 const ready = await startPage();
@@ -22,13 +22,13 @@ if (ready) {
       <h1>${escapeHTML(e.organization)}</h1>
       <p class="meta">${escapeHTML(meta)}</p>
       ${sampleNote(e)}
-      <div class="detail-body single">
+      <div class="detail-body">
         <div class="detail-text">
-          <p class="lede">${escapeHTML(e.summary)}</p>
-          ${e.responsibilities && e.responsibilities.length ? `<h2>Responsibilities</h2>${list(e.responsibilities)}` : ""}
-          ${e.contributions && e.contributions.length ? `<h2>What I contributed</h2>${list(e.contributions)}` : ""}
+          <p class="lede">${escapeHTML(e.scan?.result || e.summary)}</p>
+          ${e.contributions && e.contributions.length ? `<h2>What I did</h2>${list([...(e.responsibilities || []), ...e.contributions])}` : ""}
           ${sections(e.caseStudy)}
         </div>
+        <div class="detail-side">${evidence(e.evidence)}</div>
       </div>
       ${siblings(experience, i, urls.experience, x => x.organization)}`);
   }

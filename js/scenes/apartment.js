@@ -27,7 +27,7 @@ const VIEWS = {
   laptop: close([-0.54, 0.515, -0.37], [0.32, 0.26, 0.5], 38),
   record: close([-1.88, 0.62, 0.02], [0.8, 0.5, 0.16], 36),
   jewelry: close([0.81, 0.58, -1.47], [-0.16, 0.26, 0.26], 30),
-  photos: pair([[1.5, 1.48, -0.9], [1.6, 1.5, -1.89], 41], [[1.6, 1.5, -0.62], [1.6, 1.5, -1.89], 68]),
+  photos: pair([[1.5, 1.48, -0.9], [1.6, 1.5, -1.89], 34], [[1.6, 1.5, -0.62], [1.6, 1.5, -1.89], 63]),
   ...Object.fromEntries(POSTER_Y.map((y, i) => [`poster${i}`, close([-2.0985, y, -1.5 + i * 0.52], [1.15, 0, 0.12], 36)])),
   ball: close([0.78, 0.12, 0.3], [-0.25, 0.3, 0.55], 36),
   rail: { wide: close([-1.8, 0.93, 1.36], [1.95, 0.36, 0.42], 47).wide, tall: close([-1.8, 0.86, 1.36], [1.5, 0.3, 0.2], 52).tall },
@@ -117,7 +117,23 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
   add("apt-laptop", "laptop", [0.36, 0.26, 0.3], [-0.54, 0.52, -0.37], { turn: 0.4, caption: "The laptop", panel: () => ({ actions: linkOr(site.links.github, "") ? [{ label: "GitHub", href: site.links.github }] : [] }) });
   add("apt-record", "record", [0.38, 0.42, 0.46], [-1.87, 0.62, 0.02], { caption: "The record player", panel: () => ({ card: playing.show() }) });
   add("apt-jewelry", "jewelry", [0.14, 0.08, 0.14], [0.81, 0.57, -1.47], { caption: "Rings and chains" });
-  add("apt-photos", "photos", [0.75, 0.53, 0.05], [1.6, 1.5, -1.87], { caption: "Polaroids" });
+  // the Polaroids have writing on them: pick one and you lean in to read it, pick it again and you lean back.
+  // They hang in rows of 4, 5 and 4, as in dev/room/live-room.js
+  const cards = [4, 5, 4].flatMap((n, row) => Array.from({ length: n }, (_, k) => V(1.6 + (k - (n - 1) / 2) * 0.145, 1.5 + (1 - row) * 0.176, -1.89))).map((at, i) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.165, 0.01), unseen); m.position.copy(at); m.userData.id = `part:${i}`; scene.add(m); return m;
+  });
+  let read = null;
+  const wall = () => stand(VIEWS.photos[form()]);
+  add("apt-photos", "photos", [0.75, 0.53, 0.05], [1.6, 1.5, -1.87], {
+    caption: "Polaroids", parts: cards,
+    examine: () => { closeUp("photos"); read = null; return wall(); },
+    nearer: id => { // no id: back to all of them; null if you were there already
+      const m = cards.find(c => c.userData.id === id), was = read; read = m && m !== was ? m : null;
+      if (!read) return was ? wall() : null;
+      const s = wall(), d = s.position.distanceTo(m.position), k = Math.max(0.096, 0.076 / (innerWidth / innerHeight)); // half of what's seen, up and down: the card and a little round it
+      return { ...s, target: m.position.clone(), fov: THREE.MathUtils.radToDeg(Math.atan(k / d)) * 2 };
+    },
+  });
   posters.forEach((p, i) => add(`apt-poster-${p.id}`, `poster${i}`, [0.03, 0.6, 0.6 * (p.shape || 0.667)], [-2.0985, POSTER_Y[i], -1.5 + i * 0.52], { caption: p.title }));
   add("apt-volleyball", "ball", [0.21, 0.21, 0.21], [0.78, 0.105, 0.3], { caption: "The volleyball" });
   add("apt-rail", "rail", [0.5, 1.6, 1.34], [-1.8, 0.85, 1.36], { caption: "The clothes rail" });

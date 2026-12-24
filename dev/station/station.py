@@ -15,13 +15,13 @@ Y0, END, H = -11, 27, 3.75  # the hall: where it starts (behind you), where it o
 def blocks(name, c1, c2, w, h, offset=.5, gap=.004, rough=.3, wear=.05, bump=.3, coat=0, mortar="#2a2c29"):
     """Tiles or paving: every block a little different, the joints sunk. Laid by position, on whichever face it is."""
     m = mat(name, c1, rough, coat=coat, wear=wear); N, L = m.node_tree.nodes, m.node_tree.links; b = next(n for n in N if n.type == "BSDF_PRINCIPLED")
-    g = N.new("ShaderNodeNewGeometry"); s = N.new("ShaderNodeSeparateXYZ"); L.new(g.outputs["Position"], s.inputs[0]); c = N.new("ShaderNodeCombineXYZ"); L.new(s.outputs[1], c.inputs[0]); L.new(s.outputs[0 if name == "paving" else 2], c.inputs[1])
+    g = N.new("ShaderNodeNewGeometry"); s = N.new("ShaderNodeSeparateXYZ"); L.new(g.outputs["Position"], s.inputs[0]); c = N.new("ShaderNodeCombineXYZ"); L.new(s.outputs[1], c.inputs[0]); L.new(s.outputs[0 if name.startswith("paving") else 2], c.inputs[1])
     t = N.new("ShaderNodeTexBrick"); t.offset = offset; L.new(c.outputs[0], t.inputs["Vector"])
     for k, v in {"Color1": (*lin(c1), 1), "Color2": (*lin(c2), 1), "Mortar": (*lin(mortar), 1), "Scale": 1, "Mortar Size": gap, "Mortar Smooth": .3, "Brick Width": w, "Row Height": h}.items(): t.inputs[k].default_value = v
     L.new(t.outputs[0], b.inputs["Base Color"]); u = N.new("ShaderNodeBump"); u.invert = True; u.inputs["Strength"].default_value = bump; u.inputs["Distance"].default_value = .003; L.new(t.outputs["Fac"], u.inputs["Height"]); L.new(u.outputs[0], b.inputs["Normal"]); return m
 paving = blocks("paving", "#77736a", "#858075", .6, .6, 0, .006, .38, .04, .5); tile = blocks("wall tile", "#1f4a40", "#2b5c50", .2, .1, .5, .004, .2, .02, .5, .5, "#131d1b")
 plaster = mat("plaster", "#8f9a90", .9, scan="plaster", size=2, bump=.5); iron = mat("iron", "#1b2422", .45, .3, wear=.1); beam = mat("beams", "#23302d", .5, .2, wear=.1); planks = mat("roof boards", "#4a3323", .6, scan="walnut", size=1.1, bump=.3, wear=.1)
-steel = mat("steel", "#b4b6b2", .3, 1, wear=.06); brushed = mat("train steel", "#b4b7b3", .3, 1, wear=.015); dark = mat("dark", "#0f1212", .5); rubber = mat("rubber", "#0b0c0c", .7); red = mat("red", "#8f1a14", .35, coat=.4); stone = mat("kerb", "#8f897c", .8, scan="concrete", size=1.6, bump=.5)
+steel = mat("steel", "#b4b6b2", .3, 1, wear=.06); brushed = mat("train steel", "#b4b7b3", .3, 1, wear=.015); dark = mat("dark", "#0f1212", .5); rubber = mat("rubber", "#0b0c0c", .7); blue = mat("berkeley blue", "#0a3585", .35, coat=.4); stone = mat("kerb", "#8f897c", .8, scan="concrete", size=1.6, bump=.5)
 ochre = mat("warning strip", "#a8761f", .7, scan="concrete", size=1.2, bump=.4, tint=1); cream = mat("laminate", "#b9b2a0", .45, coat=.2); seat = mat("seats", "#a2431a", .55, scan="wool", size=.27, bump=.5, sheen=.3); lino = mat("train floor", "#3a3c3b", .5, wear=.1); wood = mat("bench wood", "#6b4326", .45, scan="walnut", size=.6, bump=.2, wear=.1, spec=.35); brass = mat("brass", "#a8792f", .3, 1, wear=.1); ballast = mat("ballast", "#5d574d", .95, scan="concrete", size=.8, bump=1); white = mat("enamel", "#d9d6ca", .25, coat=.5)
 pane = bpy.data.materials.new("pane"); pane.use_nodes = True; N, L = pane.node_tree.nodes, pane.node_tree.links; N.clear(); o = N.new("ShaderNodeOutputMaterial"); mx = N.new("ShaderNodeMixShader"); fr = N.new("ShaderNodeFresnel"); fr.inputs[0].default_value = 1.4; tr = N.new("ShaderNodeBsdfTransparent"); tr.inputs[0].default_value = (.93, .96, .94, 1); gl = N.new("ShaderNodeBsdfGlossy"); gl.inputs["Roughness"].default_value = .015
 L.new(fr.outputs[0], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(gl.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], o.inputs[0])
@@ -39,7 +39,15 @@ for i in range(int((16 + 7) / .06)):
     for j in range(9): k = len(v); v += [(x + .12 + j * .06, y - 7 + i * .06, z + .005) for x, y, z in dv]; f += [tuple(q + k for q in p) for p in df]
 mesh("domes", v, f, ochre, True)
 box(EDGE, 60, Y0 - 20, 190, -1.45, -1.25, ballast, 0)
-for x in (1.0 + 1.45 - .72, 1.0 + 1.45 + .72): box(x - .035, x + .035, 20, 190, -1.12, -.98, steel, .01)
+# the track, the whole length: a gravel bed with sloped shoulders, concrete ties set in it, two rails on the ties
+TX, T0, T1 = 1.0 + 1.45, Y0 - 20, 190; bed = [(-1.75, -1.26), (-1.35, -1.15), (1.35, -1.15), (1.95, -1.26)]
+mesh("track bed", [(TX + x, y, z) for y in (T0, T1) for x, z in bed], [(i, i + 1, i + 5, i + 4) for i in range(3)], mat("track gravel", "#5b554b", .95, scan="concrete", size=.5, bump=1.6))
+v, f = [], []
+for i in range(int((T1 - T0) / .62)):
+    k, y = len(v), T0 + .3 + i * .62; v += [(TX + x, y + d, z) for x, d, z in ((-1.2, 0, -1.2), (1.2, 0, -1.2), (1.2, .22, -1.2), (-1.2, .22, -1.2), (-1.18, .02, -1.12), (1.18, .02, -1.12), (1.18, .2, -1.12), (-1.18, .2, -1.12))]
+    f += [tuple(k + a for a in q) for q in ((4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))]
+mesh("ties", v, f, mat("ties", "#8a8478", .9, scan="concrete", size=.6, bump=.6))
+for x in (TX - .72, TX + .72): box(x - .035, x + .035, T0, T1, -1.0, -.98, steel, .006); box(x - .01, x + .01, T0, T1, -1.1, -1.0, iron, 0); box(x - .07, x + .07, T0, T1, -1.121, -1.1, iron, 0)
 
 # ---------------------------------------------------------------- the wall: green tile to shoulder height, plaster, tall windows
 BAY, SILL, HEAD, WW, T = 3.5, 1.3, 3.2, 2.3, .32; TILE = 1.12
@@ -60,7 +68,7 @@ side(False); side(True)
 box(EDGE + .86, ACROSS_X - WALL, Y0, END, H + .16, H + .2, planks, 0); box(EDGE + .8, EDGE + .9, Y0, END, H - .1, H + .2, beam, .006); [box(EDGE + .85, ACROSS_X - WALL, Y0 + .55 + k * BAY, Y0 + .65 + k * BAY, H - .02, H + .16, beam, .004) for k in range(11)]
 # the roof: boards on steel ribs, each carried by a curved bracket off the wall, a gutter beam along the edge
 box(WALL - .4, EDGE + .5, Y0, END, H + .16, H + .2, planks, 0); box(EDGE + .34, EDGE + .46, Y0, END, H - .24, H + .2, beam, .006)
-for i in range(12):
+for i in range(11):
     y = Y0 + .6 + i * BAY; box(WALL, EDGE + .36, y - .05, y + .05, H + .0, H + .16, beam, .004); box(WALL, EDGE + .36, y - .09, y + .09, H - .015, H, beam, .003)
     box(WALL, WALL + .05, y - .07, y + .07, 2.2, H, beam, .004); tube([(WALL + .04, y, 2.35), (WALL + .3, y, 2.85), (WALL + .75, y, 3.4), (WALL + 1.4, y, H - .02)], .028, beam)
 for x in (-2.2, -1.1, 0): box(x - .035, x + .035, Y0, END, H + .1, H + .16, beam, 0)
@@ -75,19 +83,35 @@ def bench(y, L=1.9):
     for q in (y - L / 2 + .22, y + L / 2 - .22):
         tube([(x + .44, q, 0), (x + .4, q, .12), (x + .42, q, .3), (x + .46, q, .425)], .016, iron); tube([(x + .06, q, 0), (x + .11, q, .15), (x + .1, q, .4), (x + .045, q, .6), (x + .0, q, .84)], .016, iron); tube([(x + .06, q, .418), (x + .48, q, .418)], .014, iron)
         tube([(x + .03, q, .66), (x + .2, q, .69), (x + .42, q, .67), (x + .47, q, .58), (x + .45, q, .43)], .013, iron)
-bench(by)
-stops = ["Alameda", "Daly City", "San Leandro", "Berkeley"]
-import json
-route = json.loads((SCANS.parents[1] / "content/site.json").read_text()).get("route") or {}; stops = [s["name"] for s in route.get("stops", [])] or stops
-lit = glow("map light", "#e9e0c8", .3); ink = mat("ink", "#1b1d1d", .6); redlight = glow("map red", "#b3221a", .35)
-box(WALL, WALL + .07, by - .87, by + .87, 1.32, 2.1, iron, .008); box(WALL + .07, WALL + .072, by - .81, by + .81, 1.38, 2.04, lit, 0); X = WALL + .0735
+bench(by); bench(by + 2 * BAY)
+ink = mat("ink", "#1b1d1d", .6)
+# the line map in its case: a print lit from behind by two tubes, sunk behind glass in a steel frame
+case = mat("map case", "#8f958c", .34, .25, wear=.12, coat=.3); gasket = mat("gasket", "#0a0b0b", .8); MW, MH, MZ = 1.62, .648, 1.71
+def printed():
+    m = bpy.data.materials.new("map print"); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = next(n for n in N if n.type == "BSDF_PRINCIPLED"); b.inputs["Roughness"].default_value = .6
+    t = N.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(str(Path(__file__).with_name("linemap.jpg"))); L.new(t.outputs[0], b.inputs["Base Color"]); L.new(t.outputs[0], b.inputs["Emission Color"])
+    uv = N.new("ShaderNodeTexCoord"); x = N.new("ShaderNodeSeparateXYZ"); L.new(uv.outputs["UV"], x.inputs[0])
+    def curve(src, pts, out=None): r = N.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "EASE"; [(e := r.color_ramp.elements.new(q)) and setattr(e, "color", (v, v, v, 1)) for q, v in pts[1:-1]]; r.color_ramp.elements[0].color = (pts[0][1],) * 3 + (1,); r.color_ramp.elements[-1].color = (pts[-1][1],) * 3 + (1,); L.new(src, r.inputs[0]); return r.outputs[0]
+    k = N.new("ShaderNodeMath"); k.operation = "MULTIPLY"; L.new(curve(x.outputs[1], [(0, .5), (.24, 1), (.5, .74), (.76, 1), (1, .55)]), k.inputs[0]); L.new(curve(x.outputs[0], [(0, .45), (.1, .9), (.5, 1), (.9, .88), (1, .4)]), k.inputs[1])
+    g = N.new("ShaderNodeMath"); g.operation = "MULTIPLY"; g.inputs[1].default_value = MAPLIGHT; L.new(k.outputs[0], g.inputs[0]); L.new(g.outputs[0], b.inputs["Emission Strength"]); return m
+MAPLIGHT = .24
+clear = pane.copy(); next(n for n in clear.node_tree.nodes if n.type == "FRESNEL").inputs[0].default_value = 1.13  # treated against glare
+def sheet(x, w, h, m): q = mesh("sheet", [(x, by - w / 2, MZ - h / 2), (x, by + w / 2, MZ - h / 2), (x, by + w / 2, MZ + h / 2), (x, by - w / 2, MZ + h / 2)], [(0, 1, 2, 3)], m); u = q.data.uv_layers.new(); [setattr(u.data[i], "uv", c) for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; return q
+sheet(WALL + .062, MW, MH, printed()); sheet(WALL + .082, MW + .02, MH + .02, clear); box(WALL, WALL + .058, by - MW / 2 - .05, by + MW / 2 + .05, MZ - MH / 2 - .05, MZ + MH / 2 + .05, gasket, 0)
+for s0, m, w, x in ((0, gasket, .014, .088), (.012, case, .048, .104)):  # the gasket, then the frame round it
+    a, b = MW / 2 + s0, MH / 2 + s0; [box(WALL, WALL + x, by - a - w, by + a + w, *z, m, .006) for z in ((MZ - b - w, MZ - b), (MZ + b, MZ + b + w))]; [box(WALL, WALL + x, *y, MZ - b, MZ + b, m, .006) for y in ((by - a - w, by - a), (by + a, by + a + w))]
+for dy in (-.5, .5): q = lathe([(0, .004), (.009, .004), (.011, 0)], steel, (WALL + .104, by + dy, MZ - MH / 2 - .036), 24); q.rotation_euler = (0, math.pi / 2, 0)  # its two locks
 def sign(y, z=2.38):
     box(WALL + .02, WALL + .045, y - .62, y + .62, z - .13, z + .13, white, .006); [box(WALL, WALL + .022, y + a - .02, y + a + .02, z - .05, z + .05, iron, 0) for a in (-.45, .45)]
-    q = lathe([(0, 0), (.08, 0)], red, (WALL + .046, y - .48, z), 48); q.rotation_euler = (0, math.pi / 2, 0); words("K", .115, white, (WALL + .0468, y - .48, z), ACROSS); words("Berkeley", .15, ink, (WALL + .0462, y - .34, z), ACROSS, "LEFT")
+    q = lathe([(0, 0), (.08, 0)], blue, (WALL + .046, y - .48, z), 48); q.rotation_euler = (0, math.pi / 2, 0); words("K", .115, white, (WALL + .0468, y - .48, z), ACROSS); words("Berkeley", .15, ink, (WALL + .0462, y - .34, z), ACROSS, "LEFT")
 sign(by, 2.42)
-def board(x, y, z):  # the site lays the lit face over this, 1.714 by .358
-    w, h = 1.86, .44; box(x - w / 2, x + w / 2, y, y + .14, z - h / 2, z + h / 2, dark, .012); box(x - w / 2 - .01, x + w / 2 + .01, y - .06, y + .15, z + h / 2, z + h / 2 + .015, dark, .003)
-    for dx in (-.7, .7): tube([(x + dx, y + .07, z + h / 2), (x + dx, y + .07, H + .1)], .012, iron)
+def board(x, y, z):  # the site lights the letters behind the glass, 1.714 by .358
+    w, h = 1.86, .46; shell = mat("board shell", "#4a524f", .42, .6, wear=.12); a, b = .872, .194
+    box(x - w / 2, x + w / 2, y + .006, y + .15, z - h / 2, z + h / 2, shell, .014); box(x - a, x + a, y + .003, y + .03, z - b, z + b, mat("board glass", "#050606", .12, coat=.6), 0)
+    for k in ((x - w / 2, x + w / 2, z + b, z + h / 2), (x - w / 2, x + w / 2, z - h / 2, z - b)): box(k[0], k[1], y - .012, y + .02, k[2], k[3], shell, .006)
+    for k in ((x - w / 2, x - a), (x + a, x + w / 2)): box(k[0], k[1], y - .012, y + .02, z - b, z + b, shell, .006)
+    box(x - w / 2 - .006, x + w / 2 + .006, y - .1, y + .155, z + h / 2, z + h / 2 + .012, shell, .004)  # a hood against the sun
+    for dx in (-.7, .7): tube([(x + dx, y + .07, z + h / 2), (x + dx, y + .07, H + .1)], .014, iron); q = lathe([(0, .012), (.034, .012), (.036, 0)], iron, (x + dx, y + .07, z + h / 2 + .012), 32)
 board(-1.35, 1.0, 2.86)
 
 # ---------------------------------------------------------------- the train: stainless, ribbed, a red band; a real room inside
@@ -108,7 +132,7 @@ def bay(opened, name):
     skin = rect(-WD / 2 - .06, SEG - WD / 2 - .06, -.55, 2.98); doorway = rrect(0, DZ / 2 - .02, WD, DZ + .04, .1); holes = [rrect(c, WZ, w, WH, .11) for c, w in WINS]
     plate([skin, doorway] + holes, x, brushed)
     for k in range(9): box(x - .02, x - .002, WD / 2 + .1, SEG - WD / 2 - .1, .06 + k * .085, .1 + k * .085, brushed, .008)
-    box(x - .012, x - .005, -WD / 2 - .06, SEG - WD / 2 - .06, 2.36, 2.66, red, .002)
+    box(x - .012, x - .005, -WD / 2 - .06, SEG - WD / 2 - .06, 2.36, 2.66, blue, .002)
     for c, w in WINS + [(None, None)]:
         r = rrect(0, DZ / 2 - .02, WD + .03, DZ + .07, .11) if c is None else rrect(c, WZ, w + .03, WH + .03, .12); s = tube([(x - .004, a, b) for a, b in r], .017, rubber, True, res=3)
     for c, w in WINS: mesh("win", [(x + .01, c - w / 2, WZ - WH / 2), (x + .01, c + w / 2, WZ - WH / 2), (x + .01, c + w / 2, WZ + WH / 2), (x + .01, c - w / 2, WZ + WH / 2)], [(0, 1, 2, 3)], pane)
@@ -141,18 +165,26 @@ for car in range(4):
 
 # the cab, facing you as it comes in: a dark screen in a steel face, two lamps, the line's red under the glass
 y = FIRST - WD / 2 - .06; x0, x1 = SIDE, SIDE + W2; xc = (x0 + x1) / 2; box(x0, x1, y - .55, y + .02, -.5, 3.4, brushed, .16); box(x0 + .2, x1 - .2, y - .562, y - .5, 1.28, 2.5, rubber, .06); glassy = mat("screen", "#07090a", .05, coat=1); box(x0 + .26, x1 - .26, y - .57, y - .5, 1.34, 2.44, glassy, .05); box(xc - .02, xc + .02, y - .575, y - .5, 1.3, 2.48, rubber, .004)
-box(x0 + .16, x1 - .16, y - .558, y - .5, .98, 1.2, red, .01); box(x0 + .5, x1 - .5, y - .56, y - .5, 2.66, 2.92, dark, .02); words("K", .19, glow("cab k", "#ff5a3a", 3), (x0 + .72, y - .564, 2.79), AHEAD); words(stops[0].upper(), .16, glow("cab sign", "#ffae42", 3), (xc + .16, y - .564, 2.79), AHEAD)
+box(x0 + .16, x1 - .16, y - .558, y - .5, .98, 1.2, blue, .01); box(x0 + .5, x1 - .5, y - .56, y - .5, 2.66, 2.92, dark, .02); words("K", .19, glow("cab k", "#5f9dff", 3), (xc - .3, y - .564, 2.79), AHEAD); words("TRAIN", .16, glow("cab sign", "#ffae42", 3), (xc + .1, y - .564, 2.79), AHEAD)
 for q in (x0 + .42, x1 - .42):
     e = lathe([(0, 0), (.095, 0)], glow("lamp", "#ffe9c4", 60), (q, y - .566, .7), 40); e.rotation_euler = (math.pi / 2, 0, 0); e = lathe([(.095, 0), (.125, .012), (.13, 0)], steel, (q, y - .562, .7), 40); e.rotation_euler = (math.pi / 2, 0, 0); e = lathe([(0, 0), (.05, 0)], glow("tail", "#3a0a08", .3), (q, y - .566, .44), 32); e.rotation_euler = (math.pi / 2, 0, 0)
 box(x0 + .1, x1 - .1, y - .5, y, -1.05, -.45, dark, .03); box(xc - .14, xc + .14, y - .8, y - .4, -.62, -.4, dark, .03)
 for e in set(COL.objects) - before - {TRAIN}: e.parent = TRAIN
 
 # ---------------------------------------------------------------- outside: trees past the windows, the line running out into mist
+# past the hall it lets go little by little: the ribs go on, on posts, under slats that thin out; the wall drops to a parapet
+for i in range(3):
+    y = END + .9 + i * 2.7; box(WALL - .06, WALL + .06, y - .06, y + .06, 0, H, beam, .006); box(WALL, EDGE + .4, y - .05, y + .05, H, H + .13, beam, .004); tube([(WALL + .05, y, 2.35), (WALL + .3, y, 2.85), (WALL + .75, y, 3.4), (WALL + 1.4, y, H)], .028, beam)
+box(EDGE + .34, EDGE + .46, END, END + 6.4, H - .02, H + .13, beam, .006); box(WALL - .06, WALL + .06, END, END + 6.4, H, H + .13, beam, .006)
+q = END + .04
+while q < END + 6.3: k = (q - END) / 6.3; w = .3 * (1 - k) ** 1.2 + .035; box(WALL - .3, EDGE + .5, q, q + w, H + .13, H + .16, planks, 0); q += w + .02 + .3 * k
+box(WALL - .22, WALL, END, END + 9, 0, .92, plaster, .01); box(WALL - .26, WALL + .03, END, END + 9.03, .92, .98, stone, .01); box(WALL, WALL + .016, END, END + 9, .14, .92, tile, 0)
 leaf = [leafmat("leaf a", "#75804f", "#a5a866"), leafmat("leaf b", "#5a6e4a", "#808f5c")]
-for i, (x, y, h) in enumerate([(-8, -2, 6), (-9.5, 6, 7), (-8.5, 13, 6.5), (-10, 21, 7), (-7, 33, 7), (-5.5, 42, 8), (8.5, 6, 6), (9, 20, 7), (9, 40, 8), (-3.5, 58, 9), (-1.2, 66, 10), (9, 60, 9), (11, 74, 9), (-6, 78, 10)]): tree(x, y, h, 40 + i, leaf[i % 2], 16)
-box(-60, WALL - T, -40, 190, -1.3, -.6, mat("grass", "#68744a", .95), 0); leaves([(rng.uniform(-13, -11), rng.uniform(-12, 60), rng.uniform(-.6, 1.4)) for _ in range(900)], .3, 14, .09, leaf[1])
+for i, (x, y, h) in enumerate([(-8, -2, 6), (-9.5, 6, 7), (-8.5, 13, 6.5), (-10, 21, 7), (-6.4, 28.5, 6), (-6.9, 32.5, 6), (-6.3, 37, 5.6), (-7.2, 42, 6.4), (-6.8, 49, 6), (8.5, 6, 6), (9, 20, 7), (9, 40, 8), (9, 60, 9), (11, 74, 9), (-6, 78, 10)]): tree(x, y, h, 40 + i, leaf[i % 2], 16)
+box(-60, WALL - T, -40, 60, -1.3, -.6, mat("grass", "#68744a", .95), 0); leaves([(rng.uniform(-13, -11), rng.uniform(-12, 60), rng.uniform(-.6, 1.4)) for _ in range(900)], .3, 14, .09, leaf[1])
 
 w = bpy.data.worlds.new("sky"); S.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (*lin("#e2ddd0"), 1); bg.inputs[1].default_value = 2.1
+if args.view != "passing" and not args.view.startswith("ride"): import outside; outside.sky(w, bg); outside.build(blocks, mat)
 to = Vector((-.86, .27, .44)).normalized(); sun = lamp("SUN", "sun", energy=17, angle=math.radians(.6), color=lin("#ffd9a2")); sun.rotation_euler = to.to_track_quat("Z", "Y").to_euler()
 fill = lamp("AREA", "behind", shape="RECTANGLE", size=4, size_y=2, energy=14, color=lin("#b9d0d2")); fill.location = (-1, Y0 + .2, 2.4); fill.rotation_euler = (math.pi / 2, 0, 0); fill.visible_glossy = False
 if args.haze:
@@ -199,10 +231,10 @@ if PASSING:
         for d in (-.5, .5): box(x - .03, x, y + a * d - .16, y + a * d + .16, h - .9, h - .35, iron, 0)
     for k, (x, top, c) in enumerate(((95, 6.4, "#a9b1a6"), (130, 8.0, "#bcc3bd"))):  # hills, going pale
         ys = np.linspace(-60, 60, 160); zs = top * (.62 + .2 * np.sin(ys * .07 + k * 2) + .12 * np.sin(ys * .17 + k) + .04 * np.sin(ys * .5)); mesh("hill", [(x, y, -2) for y in ys] + [(x, y, z) for y, z in zip(ys, zs)], [(i, i + 1, 161 + i, 160 + i) for i in range(159)], glow(f"hill {k}", c, .75))
-p, t, up, aspect = VIEWS[args.view]; cd = bpy.data.cameras.new("cam"); cam = put(bpy.data.objects.new("cam", cd)); cam.location = p; S.camera = cam; cam.rotation_euler = (Vector(p) - Vector(t)).to_track_quat("Z", "Y").to_euler(); cd.clip_end = 300; cd.sensor_fit = "VERTICAL"
+p, t, up, aspect = VIEWS[args.view]; cd = bpy.data.cameras.new("cam"); cam = put(bpy.data.objects.new("cam", cd)); cam.location = p; S.camera = cam; cam.rotation_euler = (Vector(p) - Vector(t)).to_track_quat("Z", "Y").to_euler(); cd.clip_end = 20000; cd.sensor_fit = "VERTICAL"
 if PASSING: cd.type = "ORTHO"; cd.sensor_fit = "HORIZONTAL"; cd.ortho_scale = 72
 else: cd.angle_y = 2 * math.atan(math.tan(math.radians(up) / 2) * MARGIN)
-if args.view.startswith("rest"): cd.dof.use_dof = True; cd.dof.focus_distance = 7.5; cd.dof.aperture_fstop = 4
+if args.view.startswith("rest"): cd.dof.use_dof = True; cd.dof.focus_distance = 7.5; cd.dof.aperture_fstop = 8; bpy.context.view_layer.update(); outside.haze(S, cam, round(args.h * aspect), args.h, WALL, END)
 if args.film is None: render(args.out, args.h, aspect, args.s, transparent=RIDING)
 else:
     a, b = args.film; out = Path(args.out); out.mkdir(parents=True, exist_ok=True); [pose(f, True) for f in range(0, IN + SWING + 2)]

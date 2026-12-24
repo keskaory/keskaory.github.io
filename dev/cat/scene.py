@@ -5,7 +5,7 @@ Spots are in SPOTS, in each scene's Blender metres.
 """
 import argparse, math, sys, time
 from pathlib import Path
-HERE = Path(__file__).resolve().parent; [sys.path.insert(0, str(HERE.parent / d)) for d in ("cafe", "room", "cat")]
+HERE = Path(__file__).resolve().parent; [sys.path.insert(0, str(HERE.parent / d)) for d in ("station", "cafe", "room", "cat")]
 A = argparse.ArgumentParser(); A.add_argument("scene"); A.add_argument("view"); A.add_argument("--try", dest="look", action="store_true"); A.add_argument("--h", type=int, default=700); A.add_argument("--s", type=int, default=32); A.add_argument("--hairs", type=int, default=260000); A.add_argument("--looks", action="store_true", help="every way it can look, for the site"); A.add_argument("--part", default="base,head,tail"); A.add_argument("--only", help="just these frames, for a look"); A.add_argument("--clip", action="store_true", help="five seconds of it alive"); A.add_argument("--crop", help="x0,x1,y0,y1 as fractions, y up"); a = A.parse_args()
 RAW = Path.home() / "Library/Caches/cat" / a.scene; RAW.mkdir(parents=True, exist_ok=True)
 R = math.radians
@@ -42,12 +42,17 @@ def boxes(c, how):  # what the head sweeps over, and the tail, in the frame (fra
 def look(c, how, y, p, lid, ear, flick=0):
     h = min(how["yaw"] + y * .86, 84); c.sit(**{**how, "yaw": h, "pitch": how["pitch"] + p * .9, "roll": how["roll"] * max(0, 1 - abs(y) / 40)}, flick=flick, ears=(0, ear)); c.dress(gaze=(min(how["yaw"] + y - h + y * .08, 24), p * .2), lid=lid or .10)
 def looks():
-    import json; c = add(); how = SPOTS[a.scene, a.view][2]; S = bpy.context.scene; r = S.render; B = boxes(c, how); r.use_border = r.use_crop_to_border = True; r.use_persistent_data = True; D = RAW / a.view; D.mkdir(exist_ok=True); W, Hh = r.resolution_x, r.resolution_y
+    import json, numpy as np; c = add(); how = SPOTS[a.scene, a.view][2]; S = bpy.context.scene; r = S.render; B = boxes(c, how); r.use_border = r.use_crop_to_border = True; r.use_persistent_data = True; D = RAW / a.view; D.mkdir(exist_ok=True); W, Hh = r.resolution_x, r.resolution_y
     snap = lambda b: [max(0, math.floor(b[0] * W)), min(W, math.ceil(b[1] * W)), max(0, math.floor(b[2] * Hh)), min(Hh, math.ceil(b[3] * Hh))]; B = {k: snap(v) for k, v in B.items()}; (D / "boxes.json").write_text(json.dumps(dict(size=[W, Hh], yaws=YAWS, pitches=PITCHES, states=len(STATES), flicks=len(FLICKS), **B))); print("boxes", W, Hh, B, flush=True)
+    full = bpy.data.images.get("window distance"); near = np.array(full.pixels[:], np.float32).reshape(Hh, W, 4)[0] if full else None
+    def air(x0, x1, tall):  # the station's haze is laid over the whole frame, so give each cut-out its own piece of it
+        if full is None: return
+        im = bpy.data.images.new("air here", x1 - x0, tall, float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(np.repeat(near[None, x0:x1], tall, 0).ravel()); im.pack(); n = next(n for n in S.compositing_node_group.nodes if n.type == "IMAGE"); was = n.image; n.image = im
+        if was != full: bpy.data.images.remove(was)
     def shoot(k, name):
         f = D / f"{name}.exr"
         if f.exists(): return
-        x0, x1, y0, y1 = B[k]; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (x0 + .01) / W, (x1 + .01) / W, (y0 + .01) / Hh, (y1 + .01) / Hh; r.filepath = str(f); t = time.time(); bpy.ops.render.render(write_still=True); print(a.scene, a.view, name, round(time.time() - t, 1), flush=True)
+        x0, x1, y0, y1 = B[k]; air(x0, x1, y1 - y0); r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (x0 + .01) / W, (x1 + .01) / W, (y0 + .01) / Hh, (y1 + .01) / Hh; r.filepath = str(f); t = time.time(); bpy.ops.render.render(write_still=True); print(a.scene, a.view, name, round(time.time() - t, 1), flush=True)
     if "base" in a.part: look(c, how, 0, 0, 0, 0); shoot("all", "base")
     if "tail" in a.part:
         for i, f in enumerate(FLICKS[1:4] + FLICKS[5:7], 0): look(c, how, 0, 0, 0, 0, f); shoot("tail", f"tail{[1, 2, 3, 5, 6][i]}")

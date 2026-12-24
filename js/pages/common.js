@@ -1,13 +1,14 @@
 // Shared by the reading pages: header links from the data, the fade in from
 // black, and small rendering helpers.
 import { loadAll, linkOr, escapeHTML, urls } from "../lib/content.js";
+import { departures } from "../lib/depart.js";
 import { drawPlaceholder, hashString } from "../lib/placeholder-art.js";
 
 export { escapeHTML };
 
 export async function startPage() {
   const fade = document.getElementById("fade");
-  window.addEventListener("pageshow", e => { if (e.persisted && fade) fade.classList.remove("in"); });
+  departures(fade);
   let content;
   try {
     content = await loadAll();
@@ -31,7 +32,7 @@ export function setBack(el, id, section) {
   let from = "";
   try { const u = new URL(document.referrer); if (u.origin === location.origin) from = u.pathname; } catch { /* no referrer */ }
   const menu = id && /\/(index\.html)?$/.test(from);
-  el.href = menu ? urls.back(id) : `work.html#${section}`;
+  el.href = menu ? urls.back(id) : `work.html#${id || section}`;
   el.textContent = menu ? "Back to the menu" : "Back to work";
 }
 
@@ -63,8 +64,20 @@ export function figure(preview, id, sample) {
   return fig;
 }
 
+// the proof, drawn small: a few bars to scale, or the steps something goes through
+export function evidence(v) {
+  if (!v) return "";
+  const max = v.type === "bars" ? Math.max(...v.rows.map(r => r.value)) : 1;
+  const body = v.type === "bars"
+    ? `<dl class="bars">${v.rows.map(r => `<div${r.best ? ' class="best"' : ""}><dt>${escapeHTML(r.label)}</dt><dd><span class="bar" style="width:${(r.value / max * 100).toFixed(1)}%"></span><b>${escapeHTML(r.text)}</b></dd></div>`).join("")}</dl>`
+    : `<ol class="flow">${v.rows.map(r => `<li>${escapeHTML(r)}</li>`).join("")}</ol>`;
+  return `<figure class="evidence">${v.title ? `<p class="evidence-title">${escapeHTML(v.title)}</p>` : ""}${body}<figcaption>${escapeHTML(v.caption)}</figcaption></figure>`;
+}
+
 export const sections = cs =>
-  cs && cs.sections ? cs.sections.map(s => `<h2>${escapeHTML(s.heading)}</h2>${s.body ? `<p>${escapeHTML(s.body)}</p>` : ""}${list(s.items)}`).join("") : "";
+  cs && cs.sections ? cs.sections.map(s => `<h2>${escapeHTML(s.heading)}</h2>${s.body ? `<p>${escapeHTML(s.body)}</p>` : ""}${list(s.items)}${quotes(s)}`).join("") : "";
+
+const quotes = s => s.quotes ? `<figure class="quotes">${s.quotes.map(q => `<blockquote>“${escapeHTML(q.text)}”</blockquote>`).join("")}<figcaption>${escapeHTML(s.quoteFrom)}</figcaption></figure>` : "";
 
 export const list = items => (items && items.length ? `<ul class="bullets">${items.map(i => `<li>${escapeHTML(i)}</li>`).join("")}</ul>` : "");
 

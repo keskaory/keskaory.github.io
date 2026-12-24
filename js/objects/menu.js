@@ -1,14 +1,11 @@
 // The menu at the coffee shop: a binder of laminated pages in a worn vinyl
 // cover, the kind that lives propped behind the condiments. Its pages are
-// typeset from the content files, set like a real menu: the first spread
-// lists every project and every job, one line each, and the pages after it
-// give each one its own spread. The last spread is the resume and contact.
-// Pages turn as stiff laminated leaves.
+// typeset from the content files, set like a real menu: one spread that lists
+// every job and every project. Clicking a line opens it on the work page.
 //
 // Same shape as the magazine it replaced (spreads, turn, go, onChange,
 // sectionStart, hits), so the reading bar and routing are unchanged.
 import * as THREE from "three";
-import { drawPlaceholder, hashString } from "../lib/placeholder-art.js";
 import { urls, linkOr } from "../lib/content.js";
 
 const PW = 0.21, PH = 0.30;        // a page, in meters
@@ -69,20 +66,12 @@ function head(ctx, kicker, title, y = 128) {
   ctx.fillRect(M, y - 26, TW - M * 2, 3);
   return y + 24;
 }
-function label(ctx, s, y) {
-  ctx.font = `700 22px ${COND}`;
-  ctx.letterSpacing = "3px";
-  ctx.fillStyle = SOFT;
-  ctx.fillText(s.toUpperCase(), M, y);
-  ctx.letterSpacing = "0px";
-  return y + 38;
-}
 // one entry in a list: number, name, a line, the result that matters, the tools
 function entry(ctx, n, title, line, result, meta, y) {
   const x = M + 64, w = TW - M - x;
   ctx.font = `600 30px ${COND}`;
   ctx.fillStyle = "rgba(29,26,23,0.4)";
-  ctx.fillText(String(n).padStart(2, "0"), M, y);
+  if (n) ctx.fillText(String(n).padStart(2, "0"), M, y);
   y = text(ctx, title, x, y, w, { size: 46, lead: 1.02, font: COND, weight: 600, maxLines: 2 }) + 2;
   y = text(ctx, line, x, y, w, { size: 27, lead: 1.32, maxLines: 2 }) + 4;
   if (result) y = text(ctx, result, x, y, w, { size: 28, lead: 1.2, font: COND, weight: 600, color: RED, maxLines: 1 }) + 2;
@@ -91,43 +80,6 @@ function entry(ctx, n, title, line, result, meta, y) {
   ctx.fillRect(x, y + 6, w, 2);
   return y + 46;
 }
-function folio(ctx, n) {
-  if (n === "" || n === undefined) return;
-  ctx.font = `500 24px ${COND}`;
-  ctx.fillStyle = SOFT;
-  const s = String(n);
-  ctx.fillText(s, (TW - ctx.measureText(s).width) / 2, TH - 58);
-}
-function sampleMark(ctx, x, y) {
-  ctx.save();
-  ctx.font = `700 22px ${COND}`;
-  ctx.letterSpacing = "3px";
-  ctx.fillStyle = "rgba(179,38,30,0.8)";
-  ctx.fillText("SAMPLE", x, y);
-  ctx.restore();
-}
-function image(ctx, preview, seed, x, y, w, h, sample) {
-  const c = document.createElement("canvas");
-  c.width = Math.round(w); c.height = Math.round(h);
-  drawPlaceholder(c, { format: (preview && preview.format) || "photo", seed, label: sample ? "Sample image" : "" });
-  ctx.drawImage(c, x, y, w, h);
-  if (preview && preview.image) {
-    const img = new Image();
-    img.onload = () => {
-      // the picture at its own proportions, fitted in the box on white (a chart stretched to fit is a different chart)
-      // menuCrop: the share of the picture's width to show here (a wide chart's key panels)
-      const sw = img.naturalWidth * ((preview.menuCrop && preview.menuCrop[1]) || 1) - img.naturalWidth * ((preview.menuCrop && preview.menuCrop[0]) || 0);
-      const sx = img.naturalWidth * ((preview.menuCrop && preview.menuCrop[0]) || 0);
-      const s = Math.min(w / sw, h / img.naturalHeight), iw = sw * s, ih = img.naturalHeight * s;
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, w, h);
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(img, sx, 0, sw, img.naturalHeight, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
-      ctx.canvas.dispatchEvent(new Event("redraw"));
-    };
-    img.src = preview.image;
-  }
-}
-const firstResult = p => (p.results && p.results[0] ? `${p.results[0].value}  ${p.results[0].label}` : "");
 const tools = p => [(p.stack || []).slice(0, 4).join(" · "), p.year].filter(Boolean).join("   ");
 
 // ------------------------------------------------------------------ the pages
@@ -169,131 +121,30 @@ function coverPage({ site }) {
   return c;
 }
 
-// the first spread: all the work at a glance
-function listPages({ projects, experience }, proj, exp) {
+// one spread, all the work at a glance. Each line remembers where it is on the page and where it goes
+function listPages({ projects, experience, site }) {
+  const rows = [[], []];
+  const add = (side, href, from, to) => rows[side].push({ from: from - 46, to: to - 46, href });
   const [l, lc] = page();
-  let y = head(lc, "Selected work", "Projects");
-  proj.forEach(s => { y = entry(lc, s.index, s.entry.title, s.entry.summary, firstResult(s.entry), tools(s.entry), y); });
-  if (projects.some(p => p.sample)) sampleMark(lc, M, TH - 100);
-  folio(lc, 1);
+  let y = head(lc, "Selected work", "Experience"), y0;
+  experience.forEach((e, i) => { y0 = y; y = entry(lc, i + 1, e.organization, e.summary, "", [e.role.split(",")[0], e.dates].filter(Boolean).join("  ·  "), y); add(0, urls.work(e.id), y0, y); });
   const [r, rc] = page();
-  y = head(rc, "Selected work", "Experience");
-  exp.forEach(s => { y = entry(rc, s.index, s.entry.organization, s.entry.summary, "", [s.entry.role, s.entry.dates].filter(Boolean).join("  ·  "), y); });
-  y += 6;
-  y = label(rc, "Resume and contact", y);
-  text(rc, "On the last page.", M, y, TW - M * 2, { size: 28, color: SOFT, style: "italic" });
-  if (experience.some(e => e.sample)) sampleMark(rc, M, TH - 100);
-  folio(rc, 2);
-  return [l, r];
+  y = head(rc, "Selected work", "Projects");
+  projects.forEach((p, i) => { y0 = y; y = entry(rc, i + 1, p.title, p.summary, "", tools(p), y); add(1, urls.work(p.id), y0, y); });
+  const resume = linkOr(site.links.resume, "");
+  if (resume) { y0 = y; y = entry(rc, "", "Resume", "The short version, on one page.", "", "", y); add(1, resume, y0, y); }
+  return { pages: [l, r], rows };
 }
 
-function projectPages(p, n, pageNo) {
-  const [l, lc] = page();
-  let y = head(lc, `Project ${String(n).padStart(2, "0")}${p.year ? `  ·  ${p.year}` : ""}`, p.title);
-  y = text(lc, p.summary, M, y, TW - M * 2, { size: 34, style: "italic", color: SOFT, lead: 1.32, maxLines: 3 }) + 30;
-  if (p.results && p.results.length) {
-    y = label(lc, "Results", y);
-    const cols = Math.min(2, p.results.length), cw = (TW - M * 2) / cols;
-    p.results.slice(0, 2).forEach((res, i) => {
-      const x = M + i * cw;
-      lc.font = `700 78px ${COND}`;
-      lc.fillStyle = RED;
-      lc.fillText(String(res.value), x, y + 52);
-      text(lc, res.label, x, y + 96, cw - 30, { size: 25, color: SOFT, lead: 1.3, maxLines: 3 });
-    });
-    y += 220;
-  }
-  if (p.stack && p.stack.length) {
-    y = label(lc, "Tools", y);
-    text(lc, p.stack.join("  ·  "), M, y, TW - M * 2, { size: 36, font: COND, weight: 500, maxLines: 3 });
-  }
-  if (p.sample) sampleMark(lc, TW - M - 110, 128);
-  folio(lc, pageNo);
-  const [r, rc] = page();
-  y = 104;
-  const ih = (TW - M * 2) / Math.max(1, (p.preview && p.preview.aspect) || 1 / 0.66); // the box takes the picture's own shape
-  image(rc, p.preview || { format: "chart" }, hashString(p.id), M, y, TW - M * 2, ih, p.sample);
-  y = text(rc, p.preview?.caption || "", M, y + ih + 40, TW - M * 2, { size: 24, color: SOFT, maxLines: 2 }) + 26;
-  // the menu gets the short version (a few lines, if the project has them); the full story is a click away
-  if (p.brief && p.brief.length) {
-    y = label(rc, "In short", y);
-    p.brief.forEach(line => { y = text(rc, `–  ${line}`, M, y, TW - M * 2, { size: 30, lead: 1.38, maxLines: 3 }) + 12; });
-  } else {
-    y = label(rc, "About it", y);
-    text(rc, p.description, M, y, TW - M * 2, { size: 31, lead: 1.46, maxLines: 9 });
-  }
-  folio(rc, pageNo + 1);
-  return [l, r];
-}
-
-function experiencePages(e, n, pageNo) {
-  const [l, lc] = page();
-  let y = head(lc, `Experience ${String(n).padStart(2, "0")}`, e.organization);
-  y = text(lc, [e.role, e.dates, e.location].filter(Boolean).join("  ·  "), M, y, TW - M * 2, { size: 32, font: COND, weight: 500, color: SOFT, maxLines: 2 }) + 18;
-  y = text(lc, e.summary, M, y, TW - M * 2, { size: 34, style: "italic", lead: 1.34, maxLines: 5 }) + 30;
-  if (e.responsibilities && e.responsibilities.length) {
-    y = label(lc, "Responsibilities", y);
-    e.responsibilities.slice(0, 5).forEach(r => { y = text(lc, `– ${r}`, M, y, TW - M * 2, { size: 28, lead: 1.4, maxLines: 3 }) + 8; });
-  }
-  if (e.sample) sampleMark(lc, TW - M - 110, 128);
-  folio(lc, pageNo);
-  const [r, rc] = page();
-  y = head(rc, "Experience", "What I did");
-  (e.contributions || []).slice(0, 6).forEach(x => { y = text(rc, x, M, y, TW - M * 2, { size: 30, lead: 1.42, maxLines: 4 }) + 18; });
-  folio(rc, pageNo + 1);
-  return [l, r];
-}
-
-function closingPages({ site }) {
-  const { links } = site;
-  const [l, lc] = page();
-  let y = head(lc, "Resume", "The full resume");
-  text(lc, linkOr(links.resume, "") ? "Open it from the link under the menu." : "The resume PDF isn't linked yet.", M, y, TW - M * 2, { size: 34, style: "italic", color: SOFT });
-  const [r, rc] = page();
-  y = head(rc, "Contact", "Write to me");
-  const lines = [links.email, links.linkedin && "LinkedIn", links.github && "GitHub"].filter(Boolean);
-  if (lines.length) lines.forEach(t => { y = text(rc, t, M, y, TW - M * 2, { size: 44, font: COND, weight: 600 }) + 6; });
-  else text(rc, "Contact details aren't added yet.", M, y, TW - M * 2, { size: 34, style: "italic", color: SOFT });
-  return [l, r];
-}
-
-// Builds every spread with its texture pair and the links that go under it.
 export function buildSpreads(content) {
   const { projects, experience, site } = content;
-  const spreads = [];
-  let pageNo = 3;
-  const proj = projects.map((p, i) => { const s = { section: "Projects", title: p.title, entry: p, kind: "project", pageNo, index: i + 1 }; pageNo += 2; return s; });
-  const exp = experience.map((e, i) => { const s = { section: "Experience", title: e.organization, entry: e, kind: "experience", pageNo, index: i + 1 }; pageNo += 2; return s; });
-  spreads.push({
-    section: "Selected work", title: "Projects and experience", pages: listPages(content, proj, exp), actions: [],
-    readable: `Projects: ${projects.map(p => `${p.title}, ${p.summary}`).join("; ")}. Experience: ${experience.map(e => `${e.organization}, ${e.role}, ${e.dates}`).join("; ")}.`,
-  });
-  proj.forEach(s => {
-    const p = s.entry;
-    spreads.push({
-      ...s, pages: projectPages(p, s.index, s.pageNo),
-      actions: [
-        p.caseStudy ? { label: "Read the full story", href: urls.project(p.id), page: true } : null,
-        linkOr(p.demo, "") ? { label: "Live dashboard", href: p.demo } : null,
-        linkOr(p.github, "") ? { label: "Code on GitHub", href: p.github } : null,
-      ].filter(Boolean),
-      summary: p.summary,
-      readable: `${p.title}. ${p.summary} ${p.description} ${(p.results || []).map(r => `${r.value}: ${r.label}.`).join(" ")} Tools: ${(p.stack || []).join(", ")}.`,
-    });
-  });
-  exp.forEach(s => {
-    const e = s.entry;
-    spreads.push({
-      ...s, pages: experiencePages(e, s.index, s.pageNo),
-      actions: e.caseStudy ? [{ label: "Read the full story", href: urls.experience(e.id), page: true }] : [{ label: "Open the page", href: urls.experience(e.id), page: true }],
-      summary: `${e.role}, ${e.dates}. ${e.summary}`,
-      readable: `${e.organization}. ${e.role}, ${e.dates}. ${e.summary} ${(e.contributions || []).join(" ")}`,
-    });
-  });
-  const resume = linkOr(site.links.resume, "work.html#resume");
-  spreads.push({ section: "Resume", title: "Resume and contact", pages: closingPages(content), actions: [{ label: "Open the resume", href: resume, page: !site.links.resume }, { label: "Everything on one page", href: "work.html", page: true }] });
-  spreads.forEach(s => { s.sample = !!(s.entry && s.entry.sample); });
-  return { spreads, cover: coverPage(content) };
+  const { pages, rows } = listPages(content);
+  const resume = linkOr(site.links.resume, "");
+  return { cover: coverPage(content), spreads: [{
+    section: "Selected work", title: "Pick anything to read more", pages, rows,
+    actions: [{ label: "See all my work", href: "work.html", page: true }, resume && { label: "Resume", href: resume }].filter(Boolean),
+    readable: `Experience: ${experience.map(e => `${e.organization}, ${e.role}, ${e.dates}`).join("; ")}. Projects: ${projects.map(p => `${p.title}, ${p.summary}`).join("; ")}.`,
+  }] };
 }
 
 // ---------------------------------------------------------------- the object
@@ -421,6 +272,8 @@ export function createMenu(content) {
     hits: [block, left, right],
     left, right,
     get index() { return current; },
+    // where a click on a page goes, if it lands on a line
+    linkAt(side, uv) { const y = (1 - uv.y) * TH; return spreads[current].rows[side].find(r => y >= r.from && y < r.to)?.href; },
     get isOpen() { return open.visible; },
     onChange(fn) { listeners.push(fn); },
     setOpen(v) { open.visible = v; closed.visible = !v; },

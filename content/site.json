@@ -37,22 +37,6 @@
       "subtitle": "It's strange how one thing leads to another."
     },
     {
-      "id": "projects",
-      "scene": "coffee",
-      "shot": "rest",
-      "chapter": "Selected Work",
-      "label": "Projects",
-      "read": "projects"
-    },
-    {
-      "id": "experience",
-      "scene": "coffee",
-      "shot": "rest",
-      "chapter": "Selected Work",
-      "label": "Experience",
-      "read": "experience"
-    },
-    {
       "id": "apartment",
       "scene": "apartment",
       "shot": "rest",
@@ -66,26 +50,77 @@
     "line": "Projects · Experience · Resume"
   },
   "route": {
-    "_note": "The K line: a personal line, not a real transit route. The places I've lived, in order; 'here' marks where I live now (this platform).",
+    "_note": "The K line. 'lit' is its badge on the lit board. The map itself is drawn by dev/station/linemap.py.",
     "line": "K",
     "name": "K Line",
-    "colour": "#c8261f",
-    "note": "A personal line: the places I've lived, in order.",
-    "stops": [
+    "lit": "#4d86ff"
+  },
+  "_subtitles": "Each stop's 'subtitle' is the one line shown, in yellow, after you arrive in a new place. Placeholders: write your own, or delete the line to show none.",
+  "work": {
+    "looking": "Looking for a summer 2027 internship in data science, analytics, data engineering, business intelligence, product or strategy.",
+    "also": [
+      "Sales Associate, UNIQLO (Sep 2024 to Feb 2025)",
+      "Barista, MandRo Teahouse (Sep 2023 to Mar 2024)"
+    ],
+    "interests": "Manga, music, volleyball, parfum, drawing, cats",
+    "coursework": [
       {
-        "name": "Alameda"
+        "area": "Data",
+        "courses": [
+          "Data Engineering",
+          "Principles & Techniques of Data Science",
+          "Foundations of Data Science",
+          "Human Contexts and Ethics of Data"
+        ]
       },
       {
-        "name": "Oakland"
+        "area": "Statistics",
+        "courses": [
+          "Concepts of Statistics",
+          "Concepts of Probability"
+        ]
       },
       {
-        "name": "San Leandro"
+        "area": "Computing",
+        "courses": [
+          "Data Structures and Algorithms",
+          "Programming in MATLAB"
+        ]
       },
       {
-        "name": "Berkeley",
-        "here": true
+        "area": "Engineering",
+        "courses": [
+          "Solid Mechanics",
+          "Thermodynamics",
+          "Properties of Engineering Materials"
+        ]
+      },
+      {
+        "area": "Spring 2027",
+        "courses": [
+          "Introduction to Machine Learning",
+          "Introduction to Advanced Programming in R",
+          "Principles of Engineering Economics"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "area": "Languages and databases",
+        "items": "SQL (PostgreSQL), Python, MATLAB, MongoDB, DuckDB"
+      },
+      {
+        "area": "Libraries and tools",
+        "items": "pandas, NumPy, scikit-learn, BeautifulSoup, Streamlit, Ollama, Git and GitHub, Excel"
+      },
+      {
+        "area": "Data skills",
+        "items": "Data cleaning, data pipelines, working with APIs, query tuning, statistical testing, testing AI models"
+      },
+      {
+        "area": "Product and strategy",
+        "items": "Market sizing, pricing and unit costs, competitor research, survey design, user interviews, wireframing, project management, client presentations"
       }
     ]
-  },
-  "_subtitles": "Each stop's 'subtitle' is the one line shown, in yellow, after you arrive in a new place. Placeholders: write your own, or delete the line to show none."
+  }
 }

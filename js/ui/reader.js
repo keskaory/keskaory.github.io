@@ -41,6 +41,7 @@ export function createReader(el, { onPage, onTurn, onClose }) {
     });
     readable.textContent = s.readable || s.title;
     summary.textContent = s.summary || "";
+    prev.hidden = next.hidden = mag.spreads.length < 2;
     prev.disabled = i === 0;
     next.disabled = i === mag.spreads.length - 1;
   }

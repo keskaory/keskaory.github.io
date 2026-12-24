@@ -22,6 +22,7 @@ export async function loadAll() {
 }
 
 export const urls = {
+  work: id => `work.html#${encodeURIComponent(id)}`,
   project: id => `project.html?id=${encodeURIComponent(id)}`,
   experience: id => `experience.html?id=${encodeURIComponent(id)}`,
   back: id => `index.html?from=${encodeURIComponent(id)}`,

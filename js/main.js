@@ -26,6 +26,7 @@ import { createCaption } from "./ui/caption.js";
 import { createExaminePanel } from "./ui/examine-panel.js";
 import { createChapterNav } from "./ui/chapters.js";
 import { loadAll, linkOr } from "./lib/content.js";
+import { departures } from "./lib/depart.js";
 
 const SCENES = { station: buildStation, coffee: buildCafe, apartment: buildApartment, intro: buildIntro, archive: buildArchive, ledge: buildLedge };
 
@@ -118,8 +119,8 @@ async function main() {
   // which stop each artifact lives on, without building every scene
   const homeStop = {};
   const stopIndex = id => stops.findIndex(s => s.id === id);
-  content.projects.forEach(p => (homeStop[p.id] = stopIndex("projects")));
-  content.experience.forEach(e => (homeStop[e.id] = stopIndex("experience")));
+  content.projects.forEach(p => (homeStop[p.id] = stopIndex("coffee")));
+  content.experience.forEach(e => (homeStop[e.id] = stopIndex("coffee")));
   homeStop.magazine = stopIndex("coffee");
   content.fragrances.forEach(f => (homeStop[f.id] = stopIndex("apartment")));
   ["apt-books", "apt-laptop", "apt-record", "apt-jewelry", "apt-photos", "apt-volleyball", "apt-rail", ...(content.collections?.posters?.items || []).map(p => `apt-poster-${p.id}`)].forEach(id => (homeStop[id] = stopIndex("apartment")));
@@ -148,7 +149,7 @@ async function main() {
       putBack();
       setTimeout(() => route(href, false), reduced ? 0 : 450);
     },
-    onBack: () => putBack(),
+    onBack: () => { if (!stepIn()) putBack(); },
   });
 
   const reader = createReader($("#reader"), {
@@ -178,13 +179,14 @@ async function main() {
       else caption.hide();
     },
     pointer: (x, y) => rig.setPointer(x, y),
-    select: id => {
-      if (id && id.startsWith("magazine:") && selected?.reader) { turnPage(id.endsWith("next") ? 1 : -1); return; }
+    select: (id, at) => {
+      if (id && id.startsWith("magazine:") && selected?.reader) { const href = at && selected.reader.linkAt(id.endsWith("next") ? 1 : 0, at); if (href) leave(selected, href); return; }
+      if (id?.startsWith("part:")) { stepIn(id); return; }
       const a = findArtifact(id);
       if (mode === "rest" || (mode === "examine" && a !== selected)) examine(a);
     },
-    wordless: id => !!findArtifact(id)?.wordless,
-    empty: () => putBack(),
+    wordless: id => id.startsWith("magazine:") || id.startsWith("part:") || !!findArtifact(id)?.wordless,
+    empty: () => { if (!stepIn()) putBack(); },
     drag: dx => { if (mode === "examine" && selected && selected.drag) selected.drag(dx); },
   });
 
@@ -569,11 +571,21 @@ async function main() {
       return;
     }
     $("#examine").dataset.side = shot.side || "right";
+    $("#examine").classList.toggle("has-parts", !!a.parts);
     document.body.classList.add("examining");
     history.replaceState(null, "", `#${a.id}`);
+    if (a.parts) interaction.setHits(a.parts);
     if (instant) { rig.set(shot); panel.open(a.panel?.()); return; }
     if (a.cut) { rig.set(shot); snapFocus = true; } else rig.go(shot, PACE.examine); // some things you walk up to, some are a cut away
     setTimeout(() => { if (selected === a && mode === "examine") panel.open(a.panel?.()); }, reduced ? 0 : a.cut ? 350 : 900);
+  }
+
+  // some things have parts to look at more closely (the Polaroids): step in to one, or with no id
+  // back to the whole thing. False if there was nowhere to step back from
+  function stepIn(id) {
+    const shot = mode === "examine" && selected?.nearer?.(id);
+    if (shot) rig.go(shot, 0.7);
+    return !!shot;
   }
 
   // move: false leaves the camera where it is (something else is about to move it)
@@ -593,6 +605,8 @@ async function main() {
     if (focus) document.querySelector(`#artifact-list a[href="#${CSS.escape(a.id)}"]`)?.focus({ preventScroll: true });
   }
 
+  departures(fade, () => stops[current].id);
+
   function leave(a, href) {
     if (!a || mode === "leaving") return;
     mode = "leaving";
@@ -611,7 +625,7 @@ async function main() {
       const now = performance.now();
       if (now < wheelLock) return;
       wheelAcc += e.deltaY;
-      if (Math.abs(wheelAcc) > 60) { turnPage(Math.sign(wheelAcc)); wheelAcc = 0; wheelLock = now + 700; }
+      if (Math.abs(wheelAcc) > 60) { const d = Math.sign(wheelAcc); wheelAcc = 0; wheelLock = now + 1300; putBack({ focus: false, move: false }); goTo(current + d); } // scrolling on puts the menu down
       return;
     }
     if (mode !== "rest" || e.target.closest(".examine")) return;
@@ -644,7 +658,7 @@ async function main() {
       return;
     }
     if (mode === "examine") {
-      if (e.key === "Escape") putBack();
+      if (e.key === "Escape" && !stepIn()) putBack();
       if (selected?.drag && e.key === "ArrowLeft") selected.drag(-35);
       if (selected?.drag && e.key === "ArrowRight") selected.drag(35);
       return;
@@ -661,6 +675,7 @@ async function main() {
     if (!id) return false;
     if (id === "restaurant") id = "coffee"; // what this stop used to be called; old links still work
     const si = stopIndex(id);
+    if (id === "projects" || id === "experience") { goTo(stopIndex("coffee"), { instant, then: () => openReader(id) }); return true; } // old links: the open menu
     if (si >= 0) { goTo(si, { instant }); return true; }
     if (homeStop[id] !== undefined && homeStop[id] >= 0) {
       goTo(homeStop[id], { instant, then: () => examine(findArtifact(id), { instant }) });
@@ -813,6 +828,7 @@ async function main() {
       firstFrame = false;
       document.body.classList.add("ready");
       requestAnimationFrame(() => fade.classList.remove("in"));
+      setTimeout(() => document.body.classList.add("lit"), 1300); // the name and links wait above the black until the picture is up
     }
   }, {
     // running slowly: render fewer pixels, a step at a time, down to about two thirds of the

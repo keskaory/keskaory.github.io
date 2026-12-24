@@ -1,5 +1,5 @@
 // project.html?id=  A case study page, built from content/projects.json.
-import { startPage, escapeHTML, sampleNote, figure, sections, siblings, notFound, setBack } from "./common.js";
+import { startPage, escapeHTML, sampleNote, figure, evidence, sections, siblings, notFound, setBack } from "./common.js";
 import { urls, linkOr } from "../lib/content.js";
 
 const ready = await startPage();
@@ -33,7 +33,9 @@ if (ready) {
         <div class="detail-side" id="side"></div>
       </div>
       ${siblings(projects, i, urls.project, x => x.title)}`);
-    document.getElementById("side").appendChild(figure(p.preview, p.id, p.sample));
+    const side = document.getElementById("side");
+    side.innerHTML = evidence(p.evidence);
+    if (p.preview?.image) side.appendChild(figure(p.preview, p.id, p.sample));
   }
   ready.done();
 }

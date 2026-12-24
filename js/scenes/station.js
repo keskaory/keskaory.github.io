@@ -1,17 +1,17 @@
-// Who I Am, early morning, Berkeley on the K line: a personal line through the places I've lived.
+// Who I Am, early morning, at Berkeley, on the K line.
 // An old station hall, the sun low through its tall windows. The train comes in as you arrive and
-// opens its doors; the board says where it's going and what it's doing. The line map hangs over
+// opens its doors; the board says what it's doing. The line map hangs over
 // the bench, with a ticket (my resume) left on it. Leaving, you ride: the carriage, then the cut.
 //
 // The place is rendered in Blender (dev/station): a picture for each spot you can stand in, and a
 // short film of the train coming in, its doors opening, and closing again. What's live on top: the
-// board, the map's face, the ticket, dust in the sun, the town going by the carriage window.
+// board's letters, the ticket, dust in the sun, the town going by the carriage window.
 // VIEWS repeats the cameras in dev/station/station.py; change them together.
 //
 // Coordinates: metres; you look along -z, the platform's top at y = 0, the wall with the windows
 // at x = -3, the train's side at x = 1.
 import * as THREE from "three";
-import { ledBoard, ticketTexture, routeMap } from "../objects/station-textures.js";
+import { ledBoard, ticketTexture } from "../objects/station-textures.js";
 import { createLetter } from "../objects/paper.js";
 import { cutout, developed, dust, film, hang, heldBefore, picture, portrait, stand } from "../objects/plates.js";
 import { createCat } from "../objects/cat.js";
@@ -56,13 +56,7 @@ const goingBy = map => new THREE.ShaderMaterial({
 
 export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   const { person, links } = site;
-  const route = site.route || { line: "K", stops: [{ name: "Station", here: true }] };
-  const here = Math.max(0, route.stops.findIndex(s => s.here));
-  const hereName = route.stops[here].name;
-  // trains run toward whichever end is further away
-  const toEnd = here < route.stops.length / 2 ? route.stops.length - 1 : 0;
-  const destination = route.stops[toEnd].name;
-  const nextStop = route.stops[here + (toEnd > here ? 1 : -1)]?.name || destination;
+  const route = site.route || { line: "K" };
   scene.background = new THREE.Color("#060909");
 
   // ---- the pictures: one set for wide screens, one for tall, fetched when first needed
@@ -95,15 +89,15 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   const shot = (name, lean) => stand(setFor(portrait()).V[name], portrait() ? null : lean);
   const rest = () => shot("rest", V(-0.9, 0, 0));
 
-  // ---- the board: the line, where it's going, what it's doing
+  // ---- the board: the train, and what it's doing
   const live = new THREE.Group(); scene.add(live);
-  const say = status => ledBoard({ line: route.line, colour: route.colour, destination, status });
-  const boards = { arriving: say("ARRIVING"), open: say("DOORS OPEN"), next: say(`NEXT ${nextStop}`), closing: say("DOORS CLOSING") };
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.714, 0.358), new THREE.MeshBasicMaterial({ map: boards.open, color: new THREE.Color(1.7, 1.7, 1.7) }));
+  const say = status => ledBoard({ line: route.line, colour: route.lit, top: "TRAIN", status });
+  const boards = { arriving: say("ARRIVING"), open: say("DOORS OPEN"), closing: say("DOORS CLOSING") };
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.714, 0.358), new THREE.MeshBasicMaterial({ map: boards.open, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
   board.position.set(-1.35, 2.86, -0.995); board.renderOrder = 3; live.add(board);
 
-  // ---- the line map's face, over the bench
-  const mapFace = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 0.648), new THREE.MeshBasicMaterial({ map: routeMap(route), color: 0xffffff }));
+  // ---- the line map, over the bench. It's in the pictures; this is where you click, and its light coming up a little as you point at it
+  const mapFace = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 0.648), new THREE.MeshBasicMaterial({ color: 0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
   mapFace.position.set(WALL + 0.075, 1.71, BENCH); mapFace.rotation.y = Math.PI / 2; mapFace.renderOrder = 3; scene.add(mapFace);
 
   // ---- things you can pick up: the ticket, and a letter once there's a bio to type on it. Held up,
@@ -150,13 +144,13 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
       }),
     }),
     lookAt("map", V(0, 0, 0.9), "right", {
-      id: "station-map", hit: mapFace, object: mapFace, caption: "Read the line map",
-      panel: () => ({ title: route.name || `${route.line} Line`, fixed: true, meta: route.stops.map(s => s.name).join(" · "), body: `The places I've lived, in order. ${hereName} is now.` }),
+      id: "station-map", hit: mapFace, object: mapFace, caption: "Look at the line map",
+      panel: () => ({ title: route.name || `${route.line} Line`, fixed: true, meta: "Berkeley station" }),
     }),
     lookAt("door", V(0, 0, 0), "left", {
       id: "station-train", hits: [box(CAR, 3.4, 60, SIDE + CAR / 2, 1.7, -21.4)], object: board, caption: "Board the train",
       panel: () => ({
-        title: `The ${route.line} train`, fixed: true, meta: `Toward ${destination}. Next stop: ${nextStop}.`, body: "Projects and experience, over a cup of coffee.",
+        title: `The ${route.line} train`, fixed: true, meta: "Next stop: the coffee shop.", body: "Projects and experience, over a cup of coffee.",
         actions: [{ label: "Board", href: "#coffee", internal: true }],
       }),
     }),
@@ -166,8 +160,8 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
 
   // ---- the train. It comes in when you arrive, then opens its doors; coming back to the platform it
   // is already in. `act` is the stretch of film under way; with none, it's standing with its doors open
-  let act = null, boardT = 0, wait = 0;
-  function settle() { act = null; now?.film?.stop(); board.material.map = boards.open; boardT = 0; }
+  let act = null, wait = 0;
+  function settle() { act = null; now?.film?.stop(); board.material.map = boards.open; }
   const RUNS = { arrive: [COMES, OPEN], open: [OPENS, OPEN], close: [CLOSES, CLOSED] };
   function run(name) {
     if (reducedMotion || !now.film || now.film.failed) { settle(); return; }
@@ -215,8 +209,6 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
         if (act === "arrive" && f.showing && f.time >= OPENS) board.material.map = boards.open;
         if (f.failed || wait > RUNS[act][1] - RUNS[act][0] + 2.5) settle(); // it never got going
         else if (f.showing && f.time >= f.end - 0.03) { if (act === "close") f.stop(); else settle(); }
-      } else if (!reducedMotion && view === "rest") { // waiting, the board turns between the doors and the next stop
-        boardT += dt; board.material.map = Math.floor(boardT / 4) % 2 ? boards.next : boards.open;
       }
       if (now.film) { // the film over the picture; when it's done the sharper picture comes up through it
         const u = now.film.material.uniforms.k; u.value = act ? (now.film.showing ? 1 : u.value) : Math.max(0, u.value - dt / 0.5);
@@ -233,7 +225,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
         a.focus.copy(a.object.position);
       }
       hover.map += ((hovered?.id === "station-map" ? 1 : 0) - hover.map) * Math.min(1, dt * 6);
-      mapFace.material.color.setScalar(view === "map" ? 0.8 : 0.62 + hover.map * 0.25);
+      mapFace.material.color.setScalar(view === "map" ? 0 : hover.map * 0.05);
       artifacts.find(a => a.id === "station-map").focus.copy(mapFace.position); artifacts.at(-1).focus.set(SIDE, 1.3, DOOR);
       motes.material.uniforms.time.value = reducedMotion ? 0 : t; motes.visible = !picked;
 
