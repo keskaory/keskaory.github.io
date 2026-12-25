@@ -186,7 +186,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     portal: () => ({ shot: shot("ride"), glass: V(SIDE + CAR, 1.4, SEAT), light: "reflection" }),
     // ---- the journey's pieces, for main.js to put in order
     journey: {
-      ready(rig) { waiting = false; if (view !== "rest") { show("rest"); rig.set(rest()); } if (act) settle(); }, // leaving while it's still pulling in: it's in
+      ready(rig) { waiting = false; show("rest"); rig.set(rest()); if (act) settle(); }, // you may be leaving from the train door or the map; and if it's still pulling in, it's in
       get doorsOpen() { return !act; },
       closeDoors() { run("close"); },
       carriage: () => shot("ride"),

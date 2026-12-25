@@ -36,6 +36,7 @@ const VIEWS = {
   alley: pair([[-4.6, -1.5, -15.2], [1.05, -1.5, -2.06], 32.3], [[-3.6, -1.5, -15.2], [-0.75, -1.5, -2.06], 36.8]),
 };
 const form = () => (portrait() ? "tall" : "wide");
+const nearForm = name => (name === "photos" && innerWidth / innerHeight < 1.3 ? "tall" : form()); // the wall is wide: a squarish window needs the picture with more round it
 const file = (name, f) => `room/${name}${f === "tall" ? "-tall" : ""}`;
 
 // a picture that can brighten a little round one spot: what's pointed at answers
@@ -75,7 +76,7 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
 
   // ---- the close pictures: fetched once you're in the room, on the graphics card only while you look
   const near = {};
-  function closeUp(name, f = form()) {
+  function closeUp(name, f = nearForm(name)) {
     const key = file(name, f); if (near[key]) return near[key];
     const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
     const p = (near[key] = { mesh: hang(VIEWS[name][f], 6, plate(map), 0), map, ready: false, up: 0 }); p.mesh.material.uniforms.up.value = 0;
@@ -109,7 +110,7 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
   const artifacts = [], unseen = new THREE.MeshBasicMaterial({ visible: false });
   const add = (id, name, size, pos, more = {}) => {
     const hit = new THREE.Mesh(new THREE.BoxGeometry(...size), unseen); hit.position.set(...pos); hit.rotation.y = more.turn || 0; hit.userData.id = id; scene.add(hit);
-    artifacts.push({ id, name, stop: "rest", hit, object: hit, wordless: true, cut: true, focus: hit.position, caption: "", examine: () => { closeUp(name); return stand(VIEWS[name][form()]); }, leave: () => { const s = stand(VIEWS[name][form()]); return { ...s, fov: s.fov * 0.92 }; }, ...more });
+    artifacts.push({ id, name, stop: "rest", hit, object: hit, wordless: true, cut: true, focus: hit.position, caption: "", examine: () => { closeUp(name); return stand(VIEWS[name][form()]); }, leave: () => { const s = stand(VIEWS[name][nearForm(name)]); return { ...s, fov: s.fov * 0.92 }; }, ...more });
   };
   const H = [0.12, 0.1, 0.1];
   [[0.99, -1.68], [1.02, -1.55], [1.07, -1.44]].forEach(([x, z], i) => fragrances[i] && add(fragrances[i].id, `bottle${i}`, [0.07, H[i] * 1.1, 0.07], [x, 0.56 + H[i] / 2, z], { caption: fragrances[i].name }));
@@ -123,7 +124,7 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.165, 0.01), unseen); m.position.copy(at); m.userData.id = `part:${i}`; scene.add(m); return m;
   });
   let read = null;
-  const wall = () => stand(VIEWS.photos[form()]);
+  const wall = () => stand(VIEWS.photos[nearForm("photos")]);
   add("apt-photos", "photos", [0.75, 0.53, 0.05], [1.6, 1.5, -1.87], {
     caption: "Polaroids", parts: cards,
     examine: () => { closeUp("photos"); read = null; return wall(); },
@@ -181,7 +182,7 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
       const f = form(), now = setFor(f), tall = f === "tall";
       if (!outside) fetchAll();
       // one picture at a time
-      const p = held && !outside ? closeUp(held.name, f) : null;
+      const p = held && !outside ? closeUp(held.name) : null;
       if (p !== shown) {
         if (shown) { scene.remove(shown.mesh); shown.map.dispose(); }
         if (p) { p.up = 0; scene.add(p.mesh); }

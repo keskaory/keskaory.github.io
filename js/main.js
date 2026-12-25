@@ -758,9 +758,30 @@ async function main() {
         if (m.uniforms) Object.values(m.uniforms).forEach(u => { if (u.value && u.value.isTexture) found.add(u.value); });
       });
     });
-    let n = 0;
-    for (const t of found) { try { renderer.initTexture(t); } catch {} if (++n % 3 === 0) await idle(); }
+    for (const t of found) { await idle(); if (await upload(t)) await new Promise(r => setTimeout(r, 200)); } // spread out, so no two land together
   }
+  // a big picture is unpacked off the main thread first (only from its file; from the <img> it isn't),
+  // or the scene on screen stops while it's done
+  async function upload(t) {
+    const img = t.image, done = () => renderer.properties.get(t).__version === t.version;
+    if (done() || !img) return false;
+    let bitmap = null;
+    if (img instanceof HTMLImageElement && t.flipY && await bitmapsFlip) {
+      try { bitmap = await createImageBitmap(await (await fetch(img.src)).blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }); } catch {}
+    }
+    if (bitmap && !done()) { t.image = bitmap; t.flipY = false; }
+    try { renderer.initTexture(t); } catch {}
+    if (bitmap) { t.image = img; t.flipY = true; bitmap.close(); } // the picture itself stays, in case it has to go up again
+    return !!bitmap;
+  }
+  // some older browsers ignore the turning over: try it on two pixels
+  const bitmapsFlip = (async () => {
+    try {
+      const c = document.createElement("canvas"); c.width = 1; c.height = 2; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 1, 1);
+      const b = await createImageBitmap(c, { imageOrientation: "flipY" }); x.clearRect(0, 0, 1, 2); x.drawImage(b, 0, 0);
+      return x.getImageData(0, 1, 1, 1).data[3] > 200;
+    } catch { return false; }
+  })();
   async function settleIn(name) {
     const b = sceneFor(name);
     const stop = stops.find(s => s.scene === name);

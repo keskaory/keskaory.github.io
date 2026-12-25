@@ -195,6 +195,7 @@ export function createPost(renderer, scene, camera, { depthOfField = true } = {}
       });
     },
     render(time) {
+      sceneRT.resolveDepthBuffer = this.useDof || finish.uniforms.shade.value > 0; // only these two read how far off things are
       renderer.setRenderTarget(sceneRT);
       renderer.clear();
       renderer.render(current, camera);
@@ -216,14 +217,15 @@ export function createPost(renderer, scene, camera, { depthOfField = true } = {}
         draw(softMat, softRT);
       }
       let from = src, fw = sceneRT.width, fh = sceneRT.height;
-      down.forEach((t, i) => {
+      const glowing = finish.uniforms.glow.value > 0; // the rendered pictures have theirs already
+      if (glowing) down.forEach((t, i) => {
         downMat.uniforms.tColor.value = from;
         downMat.uniforms.px.value.set(1 / fw, 1 / fh).multiplyScalar(i ? 1 : 1.5);
         downMat.uniforms.cut.value = i ? 0 : 0.75;
         draw(downMat, t);
         from = t.texture; fw = t.width; fh = t.height;
       });
-      for (let i = LEVELS - 2; i >= 0; i--) {
+      for (let i = LEVELS - 2; glowing && i >= 0; i--) {
         upMat.uniforms.tColor.value = from;
         upMat.uniforms.tAdd.value = down[i].texture;
         upMat.uniforms.px.value.set(1 / fw, 1 / fh);
@@ -231,7 +233,7 @@ export function createPost(renderer, scene, camera, { depthOfField = true } = {}
         from = up[i].texture; fw = up[i].width; fh = up[i].height;
       }
       finish.uniforms.tColor.value = src;
-      finish.uniforms.tGlow.value = from;
+      finish.uniforms.tGlow.value = glowing ? from : up[0].texture;
       finish.uniforms.tShade.value = softRT.texture;
       finish.uniforms.time.value = time;
       draw(finish, null);
