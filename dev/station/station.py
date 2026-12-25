@@ -8,7 +8,7 @@ Metres. You look along +y; the platform is x -3 .. 0.9 with its top at z = 0; th
 import argparse, sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cafe"))
 from kit import *
 import kit
-A = argparse.ArgumentParser(); A.add_argument("out"); A.add_argument("--view", default="rest"); A.add_argument("--h", type=int, default=400); A.add_argument("--s", type=int, default=24); A.add_argument("--haze", type=float, default=0); A.add_argument("--film", type=int, nargs="*"); args = A.parse_args()
+A = argparse.ArgumentParser(); A.add_argument("out"); A.add_argument("--view", default="rest"); A.add_argument("--h", type=int, default=400); A.add_argument("--s", type=int, default=24); A.add_argument("--haze", type=float, default=0); A.add_argument("--film", type=int, nargs="*"); A.add_argument("--at", type=int, default=10 ** 6); args = A.parse_args()
 
 WALL, EDGE, SIDE = -3.0, .9, 1.0
 Y0, END, H = -11, 27, 3.75  # the hall: where it starts (behind you), where it opens out, the roof
@@ -163,12 +163,9 @@ for car in range(4):
         e = bpy.data.objects.new("bay", None); COL.objects.link(e); e.instance_type = "COLLECTION"; e.instance_collection = opened if car < 2 else shut; e.location = (0, FIRST + car * 18.3 + i * SEG, 0)
     y = FIRST + car * 18.3 + 4 * SEG - WD / 2 - .06; box(SIDE + .12, SIDE + W2 - .12, y, y + .7, -.4, 3.2, rubber, .02)
 
-# the cab, facing you as it comes in: a dark screen in a steel face, two lamps, the line's red under the glass
-y = FIRST - WD / 2 - .06; x0, x1 = SIDE, SIDE + W2; xc = (x0 + x1) / 2; box(x0, x1, y - .55, y + .02, -.5, 3.4, brushed, .16); box(x0 + .2, x1 - .2, y - .562, y - .5, 1.28, 2.5, rubber, .06); glassy = mat("screen", "#07090a", .05, coat=1); box(x0 + .26, x1 - .26, y - .57, y - .5, 1.34, 2.44, glassy, .05); box(xc - .02, xc + .02, y - .575, y - .5, 1.3, 2.48, rubber, .004)
-box(x0 + .16, x1 - .16, y - .558, y - .5, .98, 1.2, blue, .01); box(x0 + .5, x1 - .5, y - .56, y - .5, 2.66, 2.92, dark, .02); words("K", .19, glow("cab k", "#5f9dff", 3), (xc - .3, y - .564, 2.79), AHEAD); words("TRAIN", .16, glow("cab sign", "#ffae42", 3), (xc + .1, y - .564, 2.79), AHEAD)
-for q in (x0 + .42, x1 - .42):
-    e = lathe([(0, 0), (.095, 0)], glow("lamp", "#ffe9c4", 60), (q, y - .566, .7), 40); e.rotation_euler = (math.pi / 2, 0, 0); e = lathe([(.095, 0), (.125, .012), (.13, 0)], steel, (q, y - .562, .7), 40); e.rotation_euler = (math.pi / 2, 0, 0); e = lathe([(0, 0), (.05, 0)], glow("tail", "#3a0a08", .3), (q, y - .566, .44), 32); e.rotation_euler = (math.pi / 2, 0, 0)
-box(x0 + .1, x1 - .1, y - .5, y, -1.05, -.45, dark, .03); box(xc - .14, xc + .14, y - .8, y - .4, -.62, -.4, dark, .03)
+# the cab, facing you as it comes in
+import cab
+cab.build(FIRST - WD / 2 - .06, SIDE, W2, dict(steel=steel, brushed=brushed, dark=dark, rubber=rubber, blue=blue, iron=iron, cream=cream, white=white, pane=pane, seat=seat), rrect, words, AHEAD)
 for e in set(COL.objects) - before - {TRAIN}: e.parent = TRAIN
 
 # ---------------------------------------------------------------- outside: trees past the windows, the line running out into mist
@@ -195,6 +192,7 @@ VIEWS = {  # from, to, degrees seen up and down, width to height: repeated in js
     "map": ((.3, by + .8, 1.66), (WALL, by + .8, 1.66), 39, 2.0), "map-tall": ((.1, by, .98), (WALL, by, .92), 64, .64),
     "door": ((-1.48, DOOR - 2.3, 1.4), (1.0, DOOR + .2, 1.05), 38, 2.0), "door-tall": ((-1.48, DOOR - 2.3, 1.4), (1.0, DOOR + .1, .85), 54, .64),
     "ride": ((SIDE + .5, SEAT, 1.2), (SIDE + W2, SEAT, 1.33), 40, 2.0), "ride-tall": ((SIDE + .5, SEAT, 1.2), (SIDE + W2, SEAT, 1.33), 56, .64),
+    "front": ((-.7, -6.4, 1.6), (2.35, -1.3, 1.2), 42, 1.0),  # only for looking at the cab, with --at 88
     "passing": ((SIDE + W2 + 1, 0, 3.0), (60, 0, 3.0), None, 8)}
 RIDING, PASSING = args.view.startswith("ride"), args.view == "passing"
 FPS, IN, SWING, FAR = 24, 144, 32, 62  # frames spent coming in, frames the doors take, and how far off it starts
@@ -206,7 +204,7 @@ def pose(f, key=False):
     for q, s, y in LEAVES:
         q.location.y = y + s * (WD / 2 - .05) * (0 if RIDING else ajar(f))
         if key and f >= IN - 1: q.keyframe_insert("location", index=1, frame=f)
-pose(10 ** 6)
+pose(args.at)
 if RIDING or PASSING:  # out on the line: no hall round it
     train = {q.name for q in TRAIN.children}
     for q in COL.objects:
