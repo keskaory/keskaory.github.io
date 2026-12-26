@@ -167,7 +167,7 @@
         "result": "Made the balance score show which side to fix, on a scale from –5 to +5, by rebuilding my first version, which only showed that something was off. Presented it to UCSD faculty."
       },
       "responsibilities": [
-        "Built a clean dataset of 30 deadlift sets from 5 lifters in MATLAB by converting raw hexadecimal readings from 4 wearable strain sensors, removing outliers with a Hampel filter, and smoothing the signals with LOESS.",
+        "Built a clean dataset of 30 deadlift sets from 5 lifters in MATLAB by converting raw hexadecimal readings from 4 wearable strain sensors, replacing outliers with a Hampel filter, and smoothing the signals with LOESS.",
         "Tested the sensors under 6 conditions, including a plank under one foot, uneven weight and a band pulling to one side, to see how each one shifted the load."
       ],
       "contributions": [
