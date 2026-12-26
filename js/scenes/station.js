@@ -166,7 +166,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     lookAt("door", V(0, 0, 0), "left", {
       id: "station-train", hits: [box(CAR, 3.4, 60, SIDE + CAR / 2, 1.7, -21.4)], object: board, caption: "Board the train",
       panel: () => ({
-        title: `The ${route.line} train`, fixed: true, meta: "Next stop: the coffee shop.", body: "Projects and experience, over a cup of coffee.",
+        title: `The ${route.line} train`, fixed: true, body: "Projects and experience, over a cup of coffee.",
         actions: [{ label: "Board", href: "#coffee", internal: true }],
       }),
     }),
