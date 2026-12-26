@@ -16,8 +16,11 @@ const SCANS = {
 const NEUTRAL = new THREE.Color().setRGB(200 / 255, 0, 0, THREE.SRGBColorSpace).r;
 const small = pickQuality() === "low"; // phones get them at half size
 const files = {}, waiting = [];
-export const waitFor = p => { waiting.push(p.catch(e => console.warn("didn't load:", e.message))); }; // something else a room should wait for
-export const scansReady = () => Promise.all(waiting);
+const films = new Set();
+export const waitFor = (p, isFilm) => { const q = p.catch(e => console.warn("didn't load:", e.message)); waiting.push(q); if (isFilm) films.add(q); }; // something else a room should wait for
+export const asked = () => waiting.length;
+// everything asked for, or only what one room asked for (from `asked()` before to `asked()` after building it)
+export const scansReady = (from = 0, to = waiting.length, withFilms = true) => Promise.all(waiting.slice(from, to).filter(q => withFilms || !films.has(q)));
 
 function flat(css) { const c = document.createElement("canvas"); c.width = c.height = 4; const x = c.getContext("2d"); x.fillStyle = css; x.fillRect(0, 0, 4, 4); return c; }
 function file(name, stand, srgb) {

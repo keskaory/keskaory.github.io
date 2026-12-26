@@ -11,7 +11,8 @@ import * as THREE from "three";
 import "./core/soft-light.js"; // how every material takes light: before anything is built
 import { webglAvailable, pickQuality, createRenderer, startLoop, pixelRatioFor } from "./core/renderer.js";
 import { createPost } from "./core/post.js";
-import { scansReady } from "./objects/scans.js";
+import { scansReady, asked } from "./objects/scans.js";
+import { card, fetchLater } from "./objects/plates.js";
 import { createEnvironment } from "./core/environment.js";
 import { CameraRig } from "./core/camera-rig.js";
 import { Interaction } from "./core/interaction.js";
@@ -55,6 +56,7 @@ function showFallback(message) {
   $("#fallback").hidden = false;
   if (message) $("#fallback-note").textContent = message;
   $("#scene-canvas").hidden = true;
+  document.body.classList.add("ready");
   fade.classList.remove("in");
 }
 
@@ -78,6 +80,7 @@ async function main() {
   let renderScale = 1; // lowered a step at a time if frames run slow
   const canvas = $("#scene-canvas");
   const renderer = createRenderer(canvas, quality);
+  card.renderer = renderer;
   const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.03, 140); // far enough to see down the platform into the tunnel
   const environment = createEnvironment(renderer);
 
@@ -102,11 +105,13 @@ async function main() {
     const scene = new THREE.Scene();
     scene.environment = environment;
     scene.environmentIntensity = 0.5;
+    const from = asked();
     const api = SCENES[name](scene, content, { reducedMotion: reduced });
     if (quality === "low") scene.traverse(o => { if (o.isLight && o.shadow?.autoUpdate) o.shadow.mapSize.set(1024, 1024); });
     // prepare every material now, so nothing appears late the first time it comes into view
     if (compile) compileFor(scene, false);
-    built[name] = { scene, api };
+    const to = asked();
+    built[name] = { scene, api, ready: films => scansReady(from, to, films) }; // once its pictures are here, and its film if `films`
     return built[name];
   }
 
@@ -132,7 +137,7 @@ async function main() {
   let hovered = null;
   let selected = null;
   let focusDist = 0.6;
-  let aperture = 0.02;
+  let aperture = 0; // sharp from the start, as the opening picture is
   let attention = 0;
 
   const portrait = () => innerWidth / innerHeight < 0.85;
@@ -301,7 +306,8 @@ async function main() {
   };
   let transition = null;     // the move under way, while there is one: { skip() }
   let focusOverride = null;  // during a scene change, focus holds on the glass
-  let snapFocus = false;     // set at a cut: focus jumps to the new shot instead of easing
+  let lag = 0;               // how long a frame usually takes just now, in seconds
+  let snapFocus = true;      // set at a cut: focus jumps to the new shot instead of easing
 
   // history: moving from one stop to another adds an entry, so the browser's Back and Forward
   // walk the journey; if the address already shows where we're going (Back, Forward, a link),
@@ -413,42 +419,46 @@ async function main() {
   //   arriving at the station: the carriage running in -> cut | the platform, doors opening
   //   arriving elsewhere: the place from outside (a car passes the coffee shop) -> cut |
   //     inside, the reverse angle on the same window, a small settle
-  // Screen direction holds: the city in the carriage window and the car in the street both run
-  // right to left.
+  // Screen direction holds: going out, the view in the carriage window and the car in the street
+  // both run right to left; coming home to the station the view runs back the other way.
   function journey(leaving, dest, to, rest, out, into, p, settle) {
     const L = leaving.api, D = dest.api;
     const enter = () => { L.reset?.(); activate(to.scene, { settled: true }); showStop(); };
     // a place's outside lights are on only for its shot from outside
     const outside = (api, on) => { L.exterior?.setLit?.(false); D.exterior?.setLit?.(false); if (on) api.exterior.setLit?.(true); };
+    // the picture on screen is held until the next place's pictures are in (they are, unless you're quick
+    // or the connection is slow)
+    let here = false; dest.ready(false).then(() => (here = true));
+    const after = (len, ok) => t => t >= len() && ((here && (!ok || ok())) || t > len() + 5);
     const steps = [];
     if (L.journey) {
       const j = L.journey;
       steps.push({ // the platform: doors open, a beat for the open carriage to register
         start: () => j.ready(rig),
-        until: (t, s) => { if (s.openAt == null && j.doorsOpen) s.openAt = t; return s.openAt != null && t - s.openAt > 0.9; },
+        until: (t, s) => { if (s.openAt == null && j.doorsOpen) s.openAt = t; return s.openAt != null && t - s.openAt > 0.25; },
       });
-      steps.push({ start: () => j.closeDoors(), hold: 0.6 }); // they start to close: cut on that
-      steps.push({ start: () => { rig.set(j.carriage(p)); j.ride(rig, D.journey ? "arrive" : "through"); }, hold: j.rideLength });
+      steps.push({ start: () => j.closeDoors(), hold: 0.5 }); // they start to close: cut on that
+      steps.push({ start: () => { rig.set(j.carriage(p)); j.ride(rig, D.journey ? "arrive" : "through"); }, until: after(() => D.journey ? j.homeLength : j.rideLength) });
     } else if (L.exterior) {
-      steps.push({ start: () => { outside(L, true); rig.set(L.exterior.shot(p)); L.exterior.cue("leave"); }, hold: 1.8 });
+      steps.push({ start: () => { outside(L, true); rig.set(L.exterior.shot(p)); L.exterior.cue("leave"); D.journey?.prepare(); }, until: after(() => 1, D.journey && (() => D.journey.prepared)) });
     } else {
-      steps.push({ start: () => rig.go(out.shot, PACE.approach), until: () => !rig.moving });
+      steps.push({ start: () => rig.go(out.shot, PACE.approach), until: t => !rig.moving && (here || t > 6) });
     }
     if (D.journey) {
       const j = D.journey;
-      steps.push({ start: () => { outside(null, false); enter(); rig.set(j.carriage(p)); j.ride(rig, "arrive"); }, hold: 2.4 });
+      steps.push({ start: () => { outside(null, false); enter(); rig.set(j.carriage(p)); j.ride(rig, "arrive"); }, until: t => t >= j.homeLength });
       steps.push({ // the platform: stopped, doors opening, held until they're open
         start: () => { j.alight(rig); rig.set(rest); },
-        until: t => j.doorsOpen && t > 0.8,
+        until: t => t > 0.7, // they go on opening as the place is yours again
       });
     } else if (D.exterior) {
-      steps.push({ start: () => { enter(); outside(D, true); rig.set(D.exterior.shot(p)); D.exterior.cue("arrive"); }, hold: 2.4 });
+      steps.push({ start: () => { enter(); outside(D, true); rig.set(D.exterior.shot(p)); D.exterior.cue("arrive"); }, hold: 1.4 });
       steps.push({ // inside: the existing composition, settling the last few centimetres
         start: () => {
           outside(null, false);
           const back = viewDir(rest).multiplyScalar(-0.06);
           rig.set({ ...rest, position: rest.position.clone().add(back) });
-          rig.go(rest, 1.4);
+          rig.go(rest, 1);
           D.exterior.cue("inside");
         },
         until: () => !rig.moving,
@@ -482,8 +492,9 @@ async function main() {
       }, reduced ? 100 : 350);
     };
 
-    // reduced motion, or a scene without a window: a plain cut through a short dip
-    if (reduced || !out || !into) {
+    // reduced motion, a machine too slow to show a journey as movement (under about 12 frames a second),
+    // or a scene without a window: a plain cut through a short dip
+    if (reduced || lag > 0.085 || !out || !into) {
       let swapped = false;
       const swap = () => {
         if (swapped) return;
@@ -794,16 +805,21 @@ async function main() {
       b.api.exterior.setLit?.(true); warm(b, b.api.exterior.shot(portrait())); b.api.exterior.setLit?.(false);
     }
   }
-  // give the compiles up to a few seconds behind the fade; whatever isn't done carries on in the background
-  await Promise.race([Promise.all([compileAll(), scansReady()]), new Promise(r => setTimeout(r, 3500))]);
+  // behind the opening picture: this place's own pictures first, then its film if that's nearly here;
+  // only then are the other places built, so their pictures don't slow this one down
+  const within = (p, s) => Promise.race([p, new Promise(r => setTimeout(r, s * 1000))]);
+  await within(active.ready(false), 20);
+  await within(active.ready(true), 2.5);
+  await within(compileAll(), 1.5);
   warm(active, shotFor(active.api, stops[current])); // the first place's textures and shadows, still behind the fade
   setTimeout(async () => { for (const name of sceneNames) await settleIn(name); }, built[stops[0].scene] === active && !reduced ? 9000 : 1500);
 
   const forward = new THREE.Vector3();
   const tmp = new THREE.Vector3();
-  let firstFrame = true;
+  let firstFrame = true, reveal = null;
 
-  startLoop(renderer, (t, dt) => {
+  startLoop(renderer, (t, dt, usual) => {
+    lag = usual;
     for (let i = tweens.length - 1; i >= 0; i--) {
       const tw = tweens[i];
       tw.t = Math.min(1, tw.t + dt / tw.duration);
@@ -847,14 +863,21 @@ async function main() {
     post.render(t);
     if (firstFrame) {
       firstFrame = false;
-      document.body.classList.add("ready");
-      requestAnimationFrame(() => fade.classList.remove("in"));
-      setTimeout(() => document.body.classList.add("lit"), 1300); // the name and links wait above the black until the picture is up
+      const since = t;
+      reveal = now => {
+        if (active.api.up?.() === false && now - since < 2) return; // the train's film hasn't its first picture up yet
+        reveal = null;
+        document.body.classList.add("ready"); // the opening picture gives way to the place itself
+        setTimeout(() => document.body.classList.add("lit"), 1000);
+      };
+      scansReady().then(fetchLater);
     }
+    reveal?.(t);
   }, {
     // running slowly: render fewer pixels, a step at a time, down to about two thirds of the
     // screen's density; past that, drop the depth of field
-    onSlow: () => {
+    onSlow: typical => {
+      if (typical > 1 / 15 && renderScale > 0.5) { renderScale = 0.5; post.allowDof = false; console.info("Scene: running very slowly, rendering at half resolution."); resize(); return; }
       if (renderScale > 0.68) {
         renderScale = Math.max(0.66, renderScale * 0.85);
         console.info(`Scene: running slowly, rendering at ${Math.round(renderScale * 100)}% resolution.`);

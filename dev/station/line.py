@@ -17,9 +17,10 @@ T0 = time.time(); r = random.Random(6); n_ = np.random.default_rng(8); WATER = -
 # the window as the eye sees it, as slopes: repeated in js/scenes/station.js. SINK looks a touch lower, for more of the bay
 WIDE, LOW, HIGH, SINK = .80, -.11, .295, .05
 ease = lambda k: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, k)))
-def travelled(t, dt=1 / 240):  # the train's pace, as in js/scenes/station.js: gathering, running, braking
-    s = 0
-    for i in range(round(t / dt)): q = i * dt; s += (.3 + .7 * ease(q / 1.0)) * (1 - .94 * ease((q - 3.5) / 1.5)) * 18.2 * dt
+START = -0.292  # so that it falls in with the frames filmed first
+def travelled(t, dt=1 / 240):  # the train's pace, as in js/scenes/station.js: gathering from a standstill, running, braking
+    s = START
+    for i in range(round(t / dt)): q = i * dt; s += ease(q / 2.5) * (1 - .94 * ease((q - 106 / 24) / 1.5)) * 18.2 * dt
     return s
 
 # ---------------------------------------------------------------- the lie of the land
@@ -295,7 +296,7 @@ for m in bpy.data.materials:
     L.new(M_("MULTIPLY", M_("SUBTRACT", 1.0, M_("POWER", math.e, M_("MULTIPLY", cam_.outputs["View Distance"], -1 / THICK))), lp.outputs["Is Camera Ray"]), x.inputs[0]); L.new(was, x.inputs[1]); L.new(e.outputs[0], x.inputs[2]); L.new(x.outputs[0], o.inputs[0])
 if args.film:
     a, b = args.film; out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
-    for f in range(-1, 135): cam.location = (0, -travelled(max(0, f) / 24), 1.2); cam.keyframe_insert("location", frame=f)
+    for f in range(-1, 160): cam.location = (0, -travelled(max(0, f) / 24), 1.2); cam.keyframe_insert("location", frame=f)
     act = cam.animation_data.action
     for fc in (act.fcurves if hasattr(act, "fcurves") else act.layers[0].strips[0].channelbags[0].fcurves):
         for kp in fc.keyframe_points: kp.interpolation = "LINEAR"

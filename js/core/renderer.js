@@ -52,21 +52,26 @@ export function startLoop(renderer, frame, { onSlow } = {}) {
   const clock = new THREE.Clock();
   let elapsed = 0;
   let samples = [];
-  let settleUntil = 1.5;
+  let settleUntil = 1.5, span = 0;
+  const recent = []; // the last few frames, to tell a slow machine from one late frame
 
   const tick = () => {
     const raw = clock.getDelta();
-    const dt = Math.min(raw, 0.05);
+    if (raw < 1.5) { recent.push(raw); if (recent.length > 9) recent.shift(); }
+    const usual = recent.length < 9 ? 0 : [...recent].sort((a, b) => a - b)[4];
+    // one late frame doesn't make things jump; but where every frame is late, the clock keeps real
+    // time, or a journey would take three times as long on a slow machine
+    const dt = Math.min(raw, Math.max(0.05, Math.min(0.4, usual * 1.5)));
     elapsed += dt;
-    frame(elapsed, dt);
+    frame(elapsed, dt, usual);
 
-    if (elapsed > settleUntil && raw < 0.25) { // a long gap is a stall or a hidden tab, not slowness
-      samples.push(raw);
-      if (samples.length >= 100) {
+    if (elapsed > settleUntil && raw < 1) { // a long gap is a stall or a hidden tab, not slowness
+      samples.push(raw); span += raw;
+      if (samples.length >= 100 || (span > 2.5 && samples.length >= 8)) {
         samples.sort((a, b) => a - b);
         const typical = samples[Math.floor(samples.length * 0.6)]; // ignore the odd hitch at a cut
-        samples = [];
-        if (typical > SLOW && onSlow) { onSlow(); settleUntil = elapsed + 1.0; }
+        samples = []; span = 0;
+        if (typical > SLOW && onSlow) { onSlow(typical); settleUntil = elapsed + 1.0; }
       }
     }
   };

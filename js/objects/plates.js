@@ -65,7 +65,10 @@ export function dust(n, place, lit) {
 
 // a short film, fetched whole so it can be cut to any moment at once. play(from, to) runs a stretch
 // of it and stops on the last frame; `showing` says whether the right frame is up yet
-export function film(path, { later = false } = {}) { // `later`: nothing waits for it
+export const card = { renderer: null }; // set by main.js
+let begin; const opened = new Promise(r => (begin = r));
+export const fetchLater = () => begin(); // the opening is up and every room has its pictures: now the long films
+export function film(path, { later = false } = {}) { // `later`: nothing waits for it, and it's fetched last
   const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto";
   const map = new THREE.VideoTexture(v); // its colours are decoded in the shader below
   const material = new THREE.ShaderMaterial({
@@ -74,21 +77,30 @@ export function film(path, { later = false } = {}) { // `later`: nothing waits f
     fragmentShader: "uniform sampler2D map; uniform float k; varying vec2 vUv; void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)), k); }",
   });
   const f = { material, ready: false, failed: false, showing: false, end: 0, get time() { return v.currentTime; } };
-  let turn = 0;
-  const load = fetch(urlOf(`${path}.mp4`), later ? { priority: "low" } : {}).then(r => { if (!r.ok) throw new Error(path); return r.blob(); }).then(b => new Promise((ok, no) => {
+  let turn = 0, held = null; // `held`: the moment that's up and waiting
+  const load = (later ? opened : Promise.resolve()).then(() => fetch(urlOf(`${path}.mp4`))).then(r => { if (!r.ok) throw new Error(path); return r.blob(); }).then(b => new Promise((ok, no) => {
     v.oncanplaythrough = ok; v.onerror = () => no(new Error(path)); v.src = URL.createObjectURL(b); v.load();
   })).then(() => { f.ready = true; }).catch(e => { f.failed = true; throw e; });
-  if (later) load.catch(e => console.warn("didn't load:", e.message)); else waitFor(load);
-  // put a moment up, ready to run
+  if (later) load.catch(e => console.warn("didn't load:", e.message)); else waitFor(load, true);
+  const put = () => { map.needsUpdate = true; card.renderer?.initTexture(map); };
+  // put a moment up, ready to run. After a jump the browser can go on handing over the old picture
+  // for a while, so it isn't `showing` until the picture itself says it's the right one. The first
+  // to ask for it can still be given the one before, so it's put on the graphics card here, twice, and
+  // the cut only has to show it
   f.cue = from => {
-    const mine = ++turn; f.showing = false; v.pause();
+    const mine = ++turn;
+    if (held === from) { f.showing = true; return Promise.resolve(true); }
+    held = null; f.showing = false; v.pause();
     return new Promise(res => {
-      const up = () => { if (mine === turn) { map.needsUpdate = true; f.showing = true; res(true); } else res(false); };
-      if (Math.abs(v.currentTime - from) < 0.01 && v.readyState >= 2) return up();
-      v.addEventListener("seeked", () => setTimeout(up, 40), { once: true }); v.currentTime = from;
+      let done = false;
+      const up = () => { if (done) return; done = true; if (mine === turn) { held = from; put(); f.showing = true; res(true); } else res(false); };
+      const ask = () => { put(); setTimeout(up, 60); };
+      const seen = (_, frame) => { if (done || mine !== turn) return; if (Math.abs(frame.mediaTime - from) < 0.06) ask(); else v.requestVideoFrameCallback(seen); };
+      v.requestVideoFrameCallback?.(seen);
+      v.addEventListener("seeked", () => setTimeout(ask, v.requestVideoFrameCallback ? 300 : 20), { once: true }); v.currentTime = from;
     });
   };
-  f.play = async (from, to) => { f.end = to; if (await f.cue(from)) await v.play().catch(() => { f.failed = true; }); };
+  f.play = async (from, to, rate = 1) => { f.end = to; if (await f.cue(from)) { held = null; v.playbackRate = rate; await v.play().catch(() => { f.failed = true; }); } };
   f.stop = () => { turn++; v.pause(); };
   return f;
 }

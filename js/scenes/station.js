@@ -74,8 +74,8 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     const { wide, low, high, far } = OUTSIDE, m = new THREE.Mesh(new THREE.PlaneGeometry(2 * wide * far, (high - low) * far), material);
     m.position.set(SIDE + 0.5 + far, 1.2 + (low + high) / 2 * far, SEAT); m.rotation.y = -Math.PI / 2; m.renderOrder = order; material.depthWrite = false; outside.add(m); return m; // they hang in the same place, so neither may claim the depth
   }
-  const first = beyond(new THREE.MeshBasicMaterial({ map: picture("station/line") }), -3); // its first moment, in case the film isn't here yet
-  const line = reducedMotion ? null : film("station/line", { later: true }), lineScreen = line && beyond(line.material, -2);
+  const first = beyond(new THREE.MeshBasicMaterial({ map: picture("station/view") }), -3); // its first moment, in case the film isn't here yet
+  const line = reducedMotion ? null : film("station/view", { later: true }), lineScreen = line && beyond(line.material, -2);
   const wind = t => { if (line?.ready) line.cue(t); }; // have it waiting at the moment it'll start from
   const sets = {};
   let now, view = "rest";
@@ -187,16 +187,22 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
 
   let waiting = false; // to be let in, once the film has come
   let ride = null; // { mode: "through" | "arrive", t, rig }
-  const RIDE = { through: 5, gather: 1.0, brake: 1.5, slow: 2.4, speed: 18.2 }; // seconds; metres a second. line.py keeps the same pace
-  const ease = k => k * k * (3 - 2 * k);
+  // seconds into the film. Out to the coffee shop, from a standstill; then, for coming home, the same way
+  // back from the bay (`from` metres out) to a stop at the first house. line.py keeps the same pace
+  const RIDE = { through: 5.95, home: 160 / 24, back: 84 / 24, from: 40.7, gather: 2.5, brake: 106 / 24, speed: 18.2 };
+  const RATE = 1.4; // how much quicker it's shown than it was filmed
+  const ease = k => (k = THREE.MathUtils.clamp(k, 0, 1), k * k * (3 - 2 * k));
+  const pace = t => ease(t / RIDE.gather) * (1 - 0.94 * ease((t - RIDE.brake) / 1.5));
+  function upNow() { if (line) { lineScreen.visible = line.showing; first.visible = !line.showing; line.material.uniforms.k.value = 1; } }
   const hover = { ticket: 0, letter: 0, map: 0 };
   return {
     artifacts, look: developed,
     shots: { get rest() { return rest(); } },
     restFocus: () => board.position,
+    up: () => !(act === "arrive" && !now.film.showing), // whether there's a picture yet
     dof: { rest: 0, examine: 0.008 },
     lights: {},
-    enter({ settled = false } = {}) { show("rest"); wind(0); if (settled || reducedMotion) settle(); else waiting = true; },
+    enter({ settled = false } = {}) { show("rest"); waiting = !settled && !reducedMotion; if (waiting) wind(0); else settle(); },
     portal: () => ({ shot: shot("ride"), glass: V(SIDE + CAR, 1.4, SEAT), light: "reflection" }),
     // ---- the journey's pieces, for main.js to put in order
     journey: {
@@ -204,18 +210,24 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
       get doorsOpen() { return !act; },
       closeDoors() { run("close"); },
       carriage: () => shot("ride"),
+      // you're on your way here: have both films waiting at their first pictures, so the cuts are clean
+      prepare() { wind(RIDE.home); if (now.film?.ready) now.film.cue(OPENS); },
+      get prepared() { return (!line?.ready || line.showing) && (!now.film?.ready || now.film.showing); },
       // under way. "through": pulling out, running, then braking into the next stop, nearly
       // still by the end (the whole journey, compressed); "arrive": running in to this platform
       ride(rig, mode) {
-        settle(); show("ride"); ride = { mode, t: 0, at: 0, rig };
-        if (line?.ready) mode === "arrive" ? line.play(RIDE.through - RIDE.slow, RIDE.through) : line.play(0, RIDE.through);
-        if (mode === "arrive") now.film?.cue(OPENS); // so the doors are up the moment you're on the platform
+        settle(); show("ride"); ride = { mode, t: 0, at: mode === "arrive" ? RIDE.from : 0, rig };
+        if (line?.ready) mode === "arrive" ? line.play(RIDE.home, RIDE.home + RIDE.back, RATE) : line.play(0, RIDE.through, RATE);
+        upNow();
+        if (mode === "arrive" && now.film?.ready) now.film.cue(OPENS); // so the doors are up the moment you're on the platform
       },
-      rideLength: RIDE.through,
+      // without its film (still on its way), only a moment in your seat
+      get rideLength() { return line?.ready ? RIDE.through / RATE : 1.4; },
+      get homeLength() { return line?.ready ? RIDE.back / RATE + 0.1 : 1.2; },
       // arriving: stopped at the platform, the doors opening
-      alight(rig) { ride = null; rig.sway = 0; show("rest"); run("open"); wind(0); },
+      alight(rig) { ride = null; rig.sway = 0; show("rest"); run("open"); if (now.film?.showing) { now.film.material.uniforms.k.value = 1; now.screen.visible = true; } wind(0); },
     },
-    reset() { waiting = false; if (ride) ride.rig.sway = 0; ride = null; settle(); show("rest"); wind(RIDE.through - RIDE.slow); }, // the next ride here is the one coming in
+    reset() { waiting = false; if (ride) ride.rig.sway = 0; ride = null; settle(); show("rest"); wind(RIDE.home); }, // the next ride here is the one coming in
     update(t, dt, picked, hovered, camera) {
       if (setFor(portrait()) !== now) show();
       if (waiting) { waiting = false; if (now.film?.ready) run("arrive"); } // not here yet: the train is already in
@@ -245,14 +257,10 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
       motes.material.uniforms.time.value = reducedMotion ? 0 : t; motes.visible = !picked;
 
       if (ride) {
-        ride.t += dt;
-        let m;
-        if (ride.mode === "through") {
-          const up = ease(Math.min(1, ride.t / RIDE.gather)), down = ease(THREE.MathUtils.clamp((ride.t - (RIDE.through - RIDE.brake)) / RIDE.brake, 0, 1));
-          m = (0.3 + 0.7 * up) * (1 - 0.94 * down);
-        } else m = Math.max(0.12, 1 - ease(Math.min(1, ride.t / RIDE.slow)) * 0.88);
+        dt *= RATE; ride.t += dt;
+        const home = ride.mode === "arrive", m = pace(home ? RIDE.back - ride.t : ride.t);
         ride.rig.sway = m * 0.6;
-        ride.at += m * dt * RIDE.speed; if (line) { lineScreen.visible = line.showing; first.visible = !line.showing; line.material.uniforms.k.value = 1; }
+        ride.at += (home ? -m : m) * dt * RIDE.speed; upNow();
         const u = now.plates.ride.material.uniforms, open = THREE.MathUtils.smoothstep(ride.at, 18, 34) * (1 - THREE.MathUtils.smoothstep(ride.at, 58, 70));
         u.at.value = ride.at; u.shade.value = 0.5 * (1 - 0.85 * open); // full sun by the water
       }
