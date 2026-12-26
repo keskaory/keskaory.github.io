@@ -86,9 +86,10 @@ export function buildCafe(scene, content, { reducedMotion = false } = {}) {
   let pickTip = 0;
   const heldAt = shot => heldBefore(shot, { away: shot.away, rise: shot.rise, tilt: TILT }); // a touch above the middle, so the reading bar has room
   const readShot = () => { // a step toward the table, the open menu filling as much of the screen as fits
-    const r = rest(), tall = portrait(), fov = tall ? r.fov : Math.min(38, r.fov), k = 2 * tan(fov), a = innerWidth / innerHeight;
-    const away = Math.max(0.3 / (0.8 * k), 0.43 / (0.94 * k * a)), f = r.target.clone().sub(r.position).normalize();
-    return { side: "reader", position: r.position.clone().addScaledVector(f, 0.3), target: r.target, fov, away, rise: away * k * (tall ? 0.1 : 0.07) };
+    const r = rest(), tall = portrait(), fov = tall ? r.fov : Math.min(38, r.fov), k = 2 * tan(fov), a = innerWidth / innerHeight, phone = tall && innerWidth < 600;
+    menu.fold(phone); // side by side, unless it's a phone
+    const { w, h } = menu.size, away = Math.max(h / ((phone ? 0.64 : 0.8) * k), (w + 0.01) / (0.94 * k * a)), f = r.target.clone().sub(r.position).normalize();
+    return { side: "reader", position: r.position.clone().addScaledVector(f, 0.3), target: r.target, fov, away, rise: away * k * (phone ? 0.045 : tall ? 0.1 : 0.07) };
   };
   // the far edge tips up off the table, hinged on the near one; then it lifts clear and comes to you
   const handle = makeHandle(menu.group, {

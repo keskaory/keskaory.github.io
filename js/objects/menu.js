@@ -1,5 +1,4 @@
-// The menu at the coffee shop: a binder of laminated pages in a worn vinyl
-// cover, the kind that lives propped behind the condiments. Its pages are
+// The menu at the coffee shop: cream card in a worn red cover. Its pages are
 // typeset from the content files, set like a real menu: one spread that lists
 // every job and every project. Clicking a line opens it on the work page.
 //
@@ -9,31 +8,28 @@ import * as THREE from "three";
 import { urls, linkOr } from "../lib/content.js";
 
 const PW = 0.21, PH = 0.30;        // a page, in meters
-const TW = 840, TH = 1200;         // a page's layout, in units (same 7:10 ratio)
+const TW = 840;                    // a page's layout, in units; 1200 tall, or TALL_H on a phone
+const TALL_H = 800;                 // on a phone the menu folds the other way: two wide pages, one above the other
 const RES = 1.5;                    // texture pixels per layout unit: sharp enough to read held up close
 const SERIF = '"EB Garamond", Garamond, Georgia, serif';
-const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif';
-const INK = "#1d1a17", SOFT = "#615a50", CARD = "#f3eddf", RED = "#b3261e", SLEEVE = "#d8d3c6";
-const M = 74; // page margin
+const INK = "#2a1a10", SOFT = "#6a4d38", CARD = "#f1e7d3"; // coffee-brown ink on cream card
+const M = 58; // page margin
 
 // ---------------------------------------------------------------- typesetting
-// Inside the menu the pages are set for reading at a glance: a small red kicker,
-// a large condensed heading, then each entry as name, one line, the result that
-// matters, and the tools. The menu is the object; the pages are the portfolio.
-const COND = '"Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif';
-function page() {
+// Set like a coffee shop's menu: one serif in brown ink on cream card, names down the left and
+// years down the right where the prices would be. It's the short version; the work page is the full one.
+function page(TH) {
   const c = document.createElement("canvas");
   c.width = TW * RES; c.height = TH * RES;
   const ctx = c.getContext("2d");
   ctx.scale(RES, RES); // everything below is laid out in page units
   ctx.imageSmoothingQuality = "high";
-  ctx.fillStyle = SLEEVE;
-  ctx.fillRect(0, 0, TW, TH);
   ctx.fillStyle = CARD;
-  ctx.fillRect(16, 16, TW - 32, TH - 32);
-  for (let i = 0; i < 4000; i++) {
-    ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.018})`;
-    ctx.fillRect(16 + Math.random() * (TW - 32), 16 + Math.random() * (TH - 32), 1.5, 1.5);
+  ctx.fillRect(0, 0, TW, TH);
+  // the fibres in the card
+  for (let i = 0; i < 5000; i++) {
+    ctx.fillStyle = Math.random() < 0.6 ? `rgba(96,62,30,${Math.random() * 0.05})` : `rgba(255,255,255,${Math.random() * 0.12})`;
+    ctx.fillRect(Math.random() * TW, Math.random() * TH, 1 + Math.random() * 5, 1.2);
   }
   return [c, ctx];
 }
@@ -54,95 +50,80 @@ function text(ctx, str, x, y, maxW, { size = 30, lead = 1.4, font = SERIF, color
   if (line) { ctx.fillText(line, x, y); y += size * lead; }
   return y;
 }
-// the kicker and heading at the top of a page
-function head(ctx, kicker, title, y = 128) {
-  ctx.font = `700 24px ${COND}`;
-  ctx.letterSpacing = "4px";
-  ctx.fillStyle = RED;
-  ctx.fillText(kicker.toUpperCase(), M, y);
-  ctx.letterSpacing = "0px";
-  y = text(ctx, title, M, y + 74, TW - M * 2, { size: 72, lead: 0.98, font: COND, weight: 600, maxLines: 3 });
-  ctx.fillStyle = "rgba(29,26,23,0.85)";
-  ctx.fillRect(M, y - 26, TW - M * 2, 3);
-  return y + 24;
-}
-// one entry in a list: number, name, a line, the result that matters, the tools
-function entry(ctx, n, title, line, result, meta, y) {
-  const x = M + 64, w = TW - M - x;
-  ctx.font = `600 30px ${COND}`;
-  ctx.fillStyle = "rgba(29,26,23,0.4)";
-  if (n) ctx.fillText(String(n).padStart(2, "0"), M, y);
-  y = text(ctx, title, x, y, w, { size: 46, lead: 1.02, font: COND, weight: 600, maxLines: 2 }) + 2;
-  y = text(ctx, line, x, y, w, { size: 27, lead: 1.32, maxLines: 2 }) + 4;
-  if (result) y = text(ctx, result, x, y, w, { size: 28, lead: 1.2, font: COND, weight: 600, color: RED, maxLines: 1 }) + 2;
-  if (meta) y = text(ctx, meta.toUpperCase(), x, y, w, { size: 22, lead: 1.2, font: COND, weight: 500, color: SOFT, maxLines: 1 });
-  ctx.fillStyle = "rgba(29,26,23,0.14)";
-  ctx.fillRect(x, y + 6, w, 2);
-  return y + 46;
-}
-const tools = p => [(p.stack || []).slice(0, 4).join(" · "), p.year].filter(Boolean).join("   ");
-
-// ------------------------------------------------------------------ the pages
-function coverPage({ site }) {
-  const c = document.createElement("canvas");
-  c.width = TW; c.height = TH;
-  const ctx = c.getContext("2d");
-  // worn oxblood vinyl, stitched round the edge, foil lettering
-  ctx.fillStyle = "#5a1813";
-  ctx.fillRect(0, 0, TW, TH);
-  for (let i = 0; i < 14000; i++) {
-    ctx.fillStyle = `rgba(${Math.random() < 0.5 ? "0,0,0" : "255,190,170"},${Math.random() * 0.05})`;
-    ctx.fillRect(Math.random() * TW, Math.random() * TH, 2, 2);
-  }
-  const wear = ctx.createRadialGradient(TW * 0.8, TH * 0.9, 20, TW * 0.8, TH * 0.9, 420);
-  wear.addColorStop(0, "rgba(255,200,170,0.12)"); wear.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = wear; ctx.fillRect(0, 0, TW, TH);
-  ctx.setLineDash([10, 8]);
-  ctx.strokeStyle = "rgba(20,4,2,0.6)"; ctx.lineWidth = 3;
-  ctx.strokeRect(28, 28, TW - 56, TH - 56);
-  ctx.setLineDash([]);
-  const gold = "#d8b471";
-  ctx.strokeStyle = gold; ctx.lineWidth = 3;
-  ctx.strokeRect(90, 90, TW - 180, TH - 180);
+// the heading at the top of a page, and what the page is
+function head(ctx, title, tall) {
+  const rule = tall ? 104 : 218;
   ctx.textAlign = "center";
-  ctx.fillStyle = gold;
-  ctx.font = `600 150px ${COND}`;
-  ctx.letterSpacing = "10px";
-  ctx.fillText((site.menu?.cover || "Menu").toUpperCase(), TW / 2, TH * 0.46);
-  ctx.letterSpacing = "0px";
-  ctx.fillRect(TW / 2 - 70, TH * 0.46 + 44, 140, 3);
-  ctx.font = `500 34px ${COND}`;
-  ctx.letterSpacing = "6px";
-  ctx.fillText((site.menu?.line || "Projects · Experience · Resume").toUpperCase(), TW / 2, TH * 0.46 + 112);
-  ctx.letterSpacing = "0px";
-  ctx.font = `italic 400 34px ${SERIF}`;
-  ctx.fillText(site.person.name, TW / 2, TH - 170);
+  ctx.font = `500 ${tall ? 72 : 84}px ${SERIF}`;
+  ctx.fillStyle = INK;
+  ctx.fillText(title, TW / 2, tall ? 76 : 130);
+  if (!tall) { // on a phone the bar right under it says so
+    ctx.font = `italic 400 34px ${SERIF}`;
+    ctx.fillStyle = SOFT;
+    ctx.fillText("the short version", TW / 2, 190);
+  }
   ctx.textAlign = "left";
-  return c;
+  ctx.fillStyle = INK;
+  ctx.fillRect(M, rule, TW - M * 2, 4);
+  ctx.fillRect(M, rule + 8, TW - M * 2, 1.5);
 }
+// one entry: its name, dots across to the year, a line about it, then the role or the tools.
+// y is its top; gives back its bottom
+function entry(ctx, { title, when, line, meta }, y) {
+  const w = TW - M * 2;
+  y += 40;
+  ctx.font = `400 40px ${SERIF}`;
+  ctx.fillStyle = INK;
+  const right = TW - M - ctx.measureText(when).width;
+  ctx.fillText(when, right, y);
+  ctx.font = `600 50px ${SERIF}`;
+  ctx.fillText(title, M, y);
+  ctx.fillStyle = SOFT;
+  const from = M + ctx.measureText(title).width + 10;
+  if (right - from > 45) for (let x = right - 16; x > from; x -= 13) { ctx.beginPath(); ctx.arc(x, y - 2, 1.9, 0, 7); ctx.fill(); }
+  y = text(ctx, line, M, y + 47, w, { size: 37, lead: 1.14, maxLines: 2 });
+  if (meta) y = text(ctx, meta, M, y + 2, w, { size: 33, lead: 1.1, style: "italic", color: SOFT, maxLines: 1 });
+  return y - 28;
+}
+// entries spread evenly down the whole page. Gives back where each one is and where it goes
+function list(ctx, items, TOP, BOTTOM) {
+  const scratch = document.createElement("canvas").getContext("2d");
+  const heights = items.map(it => entry(scratch, it, 0));
+  const pad = Math.max(8, (BOTTOM - TOP - heights.reduce((a, b) => a + b, 0)) / items.length / 2);
+  let y = TOP;
+  return items.map((it, i) => {
+    const from = y;
+    entry(ctx, it, y + pad);
+    y += heights[i] + pad * 2;
+    return { from, to: y, href: it.href };
+  });
+}
+const tools = p => (p.stack || []).slice(0, 4).join(", ");
 
-// one spread, all the work at a glance. Each line remembers where it is on the page and where it goes
-function listPages({ projects, experience, site }) {
-  const rows = [[], []];
-  const add = (side, href, from, to) => rows[side].push({ from: from - 46, to: to - 46, href });
-  const [l, lc] = page();
-  let y = head(lc, "Selected work", "Experience"), y0;
-  experience.forEach((e, i) => { y0 = y; y = entry(lc, i + 1, e.organization, e.summary, "", [e.role.split(",")[0], e.dates].filter(Boolean).join("  ·  "), y); add(0, urls.work(e.id), y0, y); });
-  const [r, rc] = page();
-  y = head(rc, "Selected work", "Projects");
-  projects.forEach((p, i) => { y0 = y; y = entry(rc, i + 1, p.title, p.summary, "", tools(p), y); add(1, urls.work(p.id), y0, y); });
+// one spread, all the work at a glance
+function listPages({ projects, experience, site }, tall) {
+  const h = tall ? TALL_H : 1200, area = tall ? [114, h - 20] : [228, h - 34];
+  const [l, lc] = page(h), [r, rc] = page(h);
+  head(lc, "Experience", tall);
+  head(rc, "Projects", tall);
+  const meta = str => (tall ? "" : str); // no room on a phone
   const resume = linkOr(site.links.resume, "");
-  if (resume) { y0 = y; y = entry(rc, "", "Resume", "The short version, on one page.", "", "", y); add(1, resume, y0, y); }
+  const rows = [
+    list(lc, experience.map(e => ({ title: e.organization, when: (e.dates.match(/\d{4}/g) || []).pop() || "", line: e.summary, meta: meta(e.role.split(",")[0]), href: urls.work(e.id) })), ...area),
+    list(rc, [
+      ...projects.map(p => ({ title: p.title, when: p.year || "", line: p.summary, meta: meta(tools(p)), href: urls.work(p.id) })),
+      resume && { title: "Resume", when: "PDF", line: "Everything on one page.", href: resume },
+    ].filter(Boolean), ...area),
+  ];
   return { pages: [l, r], rows };
 }
 
-export function buildSpreads(content) {
+function buildSpreads(content) {
   const { projects, experience, site } = content;
-  const { pages, rows } = listPages(content);
   const resume = linkOr(site.links.resume, "");
-  return { cover: coverPage(content), spreads: [{
-    section: "Selected work", title: "Pick anything to read more", pages, rows,
-    actions: [{ label: "See all my work", href: "work.html", page: true }, resume && { label: "Resume", href: resume }].filter(Boolean),
+  return { spreads: [{
+    section: "This is the short version", title: "Pick one to read the full story", // its pages and rows come from fold()
+    actions: [{ label: "Go to the full version", href: "work.html", page: true }, resume && { label: "Resume", href: resume }].filter(Boolean),
     readable: `Experience: ${experience.map(e => `${e.organization}, ${e.role}, ${e.dates}`).join("; ")}. Projects: ${projects.map(p => `${p.title}, ${p.summary}`).join("; ")}.`,
   }] };
 }
@@ -180,7 +161,7 @@ function swing(g, angle) {
 }
 
 export function createMenu(content) {
-  const { spreads, cover } = buildSpreads(content);
+  const { spreads } = buildSpreads(content);
   const group = new THREE.Group();
   // hover tips the closed menu forward about its bottom edge
   const tip = new THREE.Group();
@@ -189,7 +170,7 @@ export function createMenu(content) {
   body.position.z = -PH / 2;
   tip.add(body);
   group.add(tip);
-  // printed card under a plastic sleeve: matte ink, glossy top coat
+  // printed card, with a slight sheen
   const sleeveMat = (map, side = THREE.FrontSide) => {
     const m = new THREE.MeshPhysicalMaterial({
       map, roughness: 0.85, color: new THREE.Color(0.9, 0.9, 0.9), clearcoat: 0.3, clearcoatRoughness: 0.45, side, // a soft sheen, not a glare over the type
@@ -198,7 +179,7 @@ export function createMenu(content) {
     m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.72, 0.64, 0.5 );"); };
     return m;
   };
-  const textures = spreads.map(s => s.pages.map(tex));
+  let textures = [[null, null]];
   // the back of the turning leaf is seen mirrored, so it gets flipped copies
   const flipped = new Map();
   const back = t => {
@@ -213,12 +194,11 @@ export function createMenu(content) {
     }
     return flipped.get(t);
   };
-  const coverTex = tex(cover);
   const vinyl = new THREE.MeshPhysicalMaterial({ color: "#4a140f", roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.4 });
 
-  // closed: the binder, cover up
+  // closed; the scene puts a picture of the cover on it
   const closed = new THREE.Group();
-  const block = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.012, PH), [vinyl, vinyl, new THREE.MeshPhysicalMaterial({ map: coverTex, roughness: 0.62, clearcoat: 0.16, clearcoatRoughness: 0.4, envMapIntensity: 0.6 }), vinyl, vinyl, vinyl]);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.012, PH), vinyl);
   block.position.y = 0.006;
   block.castShadow = block.receiveShadow = true;
   closed.add(block);
@@ -227,27 +207,13 @@ export function createMenu(content) {
   // open: two pages flat on the open cover, a leaf that turns
   const open = new THREE.Group();
   open.visible = false;
-  const boards = new THREE.Mesh(new THREE.BoxGeometry(PW * 2 + 0.012, 0.006, PH + 0.012), vinyl);
+  const boards = new THREE.Mesh(new THREE.BufferGeometry(), vinyl);
   boards.position.y = 0.003;
   boards.castShadow = boards.receiveShadow = true;
   open.add(boards);
-  const flatGeo = new THREE.PlaneGeometry(PW, PH);
-  flatGeo.rotateX(-Math.PI / 2);
-  const leftMat = sleeveMat(textures[0][0]), rightMat = sleeveMat(textures[0][1]);
-  const left = new THREE.Mesh(flatGeo, leftMat);
-  left.position.set(-PW / 2 - 0.002, 0.0075, 0);
-  const right = new THREE.Mesh(flatGeo, rightMat);
-  right.position.set(PW / 2 + 0.002, 0.0075, 0);
+  const leftMat = sleeveMat(null), rightMat = sleeveMat(null);
+  const left = new THREE.Mesh(new THREE.BufferGeometry(), leftMat), right = new THREE.Mesh(left.geometry, rightMat);
   [left, right].forEach(m => { m.receiveShadow = true; open.add(m); });
-  // the binder rings down the spine
-  const ringMat = new THREE.MeshStandardMaterial({ color: "#b9b6ae", metalness: 0.9, roughness: 0.3 });
-  [-0.09, 0, 0.09].forEach(z => {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0016, 6, 16, Math.PI), ringMat);
-    ring.position.set(0, 0.0075, z);
-    ring.rotation.y = Math.PI / 2;
-    ring.castShadow = true;
-    open.add(ring);
-  });
   const leafGeo = leafGeometry();
   const leafFront = new THREE.Mesh(leafGeo, sleeveMat(null));
   const leafBack = new THREE.Mesh(leafGeo, sleeveMat(null, THREE.BackSide));
@@ -264,16 +230,39 @@ export function createMenu(content) {
     rightMat.map = textures[i][1]; rightMat.needsUpdate = true;
   }
 
+  // pages side by side, or one above the other on a phone. Each way is drawn once, the first time it's needed
+  const folds = new Map(), size = {};
+  let folded = null;
+  function fold(tall) {
+    if (tall === folded) return;
+    folded = tall;
+    if (!folds.has(tall)) {
+      const { pages, rows } = listPages(content, tall), h = tall ? PW * TALL_H / TW : PH;
+      const flat = new THREE.PlaneGeometry(PW, h);
+      flat.rotateX(-Math.PI / 2);
+      folds.set(tall, { pages, rows, h, flat, textures: pages.map(tex), cover: tall ? new THREE.BoxGeometry(PW + 0.012, 0.006, h * 2 + 0.014) : new THREE.BoxGeometry(PW * 2 + 0.012, 0.006, h + 0.012) });
+    }
+    const f = folds.get(tall);
+    Object.assign(spreads[0], { pages: f.pages, rows: f.rows });
+    textures = [f.textures];
+    boards.geometry = f.cover; left.geometry = right.geometry = f.flat;
+    left.position.set(tall ? 0 : -PW / 2 - 0.002, 0.0075, tall ? -f.h / 2 - 0.001 : 0);
+    right.position.set(tall ? 0 : PW / 2 + 0.002, 0.0075, tall ? f.h / 2 + 0.001 : 0);
+    Object.assign(size, tall ? { w: PW, h: f.h * 2 } : { w: PW * 2, h: f.h });
+    show(0);
+  }
+  fold(false);
+
   return {
     group,
     tip,
     spreads,
-    size: { w: PW * 2, h: PH },
+    size, fold,
     hits: [block, left, right],
     left, right,
     get index() { return current; },
     // where a click on a page goes, if it lands on a line
-    linkAt(side, uv) { const y = (1 - uv.y) * TH; return spreads[current].rows[side].find(r => y >= r.from && y < r.to)?.href; },
+    linkAt(side, uv) { const y = (1 - uv.y) * spreads[current].pages[side].height / RES; return spreads[current].rows[side].find(r => y >= r.from && y < r.to)?.href; },
     get isOpen() { return open.visible; },
     onChange(fn) { listeners.push(fn); },
     setOpen(v) { open.visible = v; closed.visible = !v; },

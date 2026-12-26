@@ -3,6 +3,7 @@
   "projects": [
     {
       "id": "oracle",
+      "year": "2026",
       "title": "Oracle",
       "about": "Can a local AI beat Polymarket?",
       "summary": "A small AI on my laptop against Polymarket. The market won, and I can show why.",
@@ -94,6 +95,7 @@
     },
     {
       "id": "data-101",
+      "year": "2026",
       "title": "UC Berkeley Building Sensors",
       "summary": "Turning 100,000 messy sensor readings into data you can use, in SQL.",
       "scan": {
@@ -152,6 +154,7 @@
     },
     {
       "id": "nexus",
+      "year": "2026",
       "title": "Nexus",
       "summary": "Finding the companies behind a company, straight from its SEC filings.",
       "scan": {
