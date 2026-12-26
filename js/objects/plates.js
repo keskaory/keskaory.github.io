@@ -65,7 +65,7 @@ export function dust(n, place, lit) {
 
 // a short film, fetched whole so it can be cut to any moment at once. play(from, to) runs a stretch
 // of it and stops on the last frame; `showing` says whether the right frame is up yet
-export function film(path) {
+export function film(path, { later = false } = {}) { // `later`: nothing waits for it
   const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto";
   const map = new THREE.VideoTexture(v); // its colours are decoded in the shader below
   const material = new THREE.ShaderMaterial({
@@ -75,9 +75,10 @@ export function film(path) {
   });
   const f = { material, ready: false, failed: false, showing: false, end: 0, get time() { return v.currentTime; } };
   let turn = 0;
-  waitFor(fetch(urlOf(`${path}.mp4`)).then(r => { if (!r.ok) throw new Error(path); return r.blob(); }).then(b => new Promise((ok, no) => {
+  const load = fetch(urlOf(`${path}.mp4`), later ? { priority: "low" } : {}).then(r => { if (!r.ok) throw new Error(path); return r.blob(); }).then(b => new Promise((ok, no) => {
     v.oncanplaythrough = ok; v.onerror = () => no(new Error(path)); v.src = URL.createObjectURL(b); v.load();
-  })).then(() => { f.ready = true; }).catch(e => { f.failed = true; throw e; }));
+  })).then(() => { f.ready = true; }).catch(e => { f.failed = true; throw e; });
+  if (later) load.catch(e => console.warn("didn't load:", e.message)); else waitFor(load);
   // put a moment up, ready to run
   f.cue = from => {
     const mine = ++turn; f.showing = false; v.pause();

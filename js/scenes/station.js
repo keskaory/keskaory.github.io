@@ -5,7 +5,7 @@
 //
 // The place is rendered in Blender (dev/station): a picture for each spot you can stand in, and a
 // short film of the train coming in, its doors opening, and closing again. What's live on top: the
-// board's letters, the ticket, dust in the sun, the town going by the carriage window.
+// board's letters, the ticket, dust in the sun, the town and the bay going by the carriage window.
 // VIEWS repeats the cameras in dev/station/station.py; change them together.
 //
 // Coordinates: metres; you look along -z, the platform's top at y = 0, the wall with the windows
@@ -13,7 +13,7 @@
 import * as THREE from "three";
 import { ledBoard, ticketTexture } from "../objects/station-textures.js";
 import { createLetter } from "../objects/paper.js";
-import { cutout, developed, dust, film, hang, heldBefore, picture, portrait, stand } from "../objects/plates.js";
+import { developed, dust, film, hang, heldBefore, picture, portrait, stand } from "../objects/plates.js";
 import { createCat } from "../objects/cat.js";
 import { makeHandle, pose } from "../core/handling.js";
 import { linkOr } from "../lib/content.js";
@@ -40,18 +40,27 @@ const inBeam = p => {
   return bay !== 3 && y > 1.35 && y < 3.15 && o > 0.6 && o < 2.9;
 };
 
-// the town going by, smeared along the way it's moving
-const goingBy = map => new THREE.ShaderMaterial({
-  uniforms: { map: { value: map }, at: { value: 0 }, smear: { value: 0 } },
+// what goes by the carriage window: Berkeley, the bay, the park by the coffee shop, filmed from this seat
+// (dev/station/line.py, which has the same numbers). As slopes from the eye: half its width, its bottom, its top
+const OUTSIDE = { wide: 0.8, low: -0.1073, high: 0.2927, far: 2.7 };
+// the carriage, with the shadows of what you pass crossing its sunlit side
+const carriage = map => new THREE.ShaderMaterial({
+  transparent: true, uniforms: { map: { value: map }, at: { value: 0 }, shade: { value: 0 } },
   vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: /* glsl */ `
-    uniform sampler2D map; uniform float at, smear; varying vec2 vUv;
-    float r(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    uniform sampler2D map; uniform float at, shade; varying vec2 vUv;
     void main() {
-      vec3 c = vec3(0.0); float j = r(gl_FragCoord.xy);
-      for (int i = 0; i < 14; i++) c += texture2D(map, vec2(vUv.x + at + smear * ((float(i) + j) / 14.0 - 0.5), vUv.y), -1.0).rgb;
-      gl_FragColor = vec4(c / 14.0, 1.0);
+      vec4 c = texture2D(map, vUv); if (c.a < 0.02) discard;
+      float x = vUv.x * 2.2 + at * 0.55 + vUv.y * 0.5, leaves = 0.5 + 0.28 * sin(x * 2.7) + 0.2 * sin(x * 6.1 + 1.7) + 0.12 * sin(x * 13.0 + vUv.y * 9.0);
+      float sun = smoothstep(0.16, 0.55, dot(c.rgb, vec3(0.3, 0.59, 0.11)));
+      gl_FragColor = vec4(c.rgb * (1.0 - sun * shade * smoothstep(0.35, 0.85, leaves)), c.a);
     }`,
+});
+// the carriage behind you, faint in the glass
+const reflected = map => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: map } },
+  vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: "uniform sampler2D map; varying vec2 vUv; void main() { vec4 c = texture2D(map, vec2(0.5 - (vUv.x - 0.5) * 1.55 + 0.12, 0.42 + (vUv.y - 0.5) * 1.5)); gl_FragColor = vec4(c.rgb * c.a * 0.03, 1.0); }",
 });
 
 export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
@@ -60,10 +69,14 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   scene.background = new THREE.Color("#060909");
 
   // ---- the pictures: one set for wide screens, one for tall, fetched when first needed
-  const scenery = goingBy(picture("station/passing"));
-  { const t = scenery.uniforms.map.value; t.wrapS = THREE.MirroredRepeatWrapping; }
-  const outside = new THREE.Mesh(new THREE.PlaneGeometry(72, 9), scenery);
-  outside.position.set(SIDE + CAR + 8, 3, SEAT); outside.rotation.y = -Math.PI / 2; outside.visible = false; scene.add(outside);
+  const outside = new THREE.Group(); outside.visible = false; scene.add(outside);
+  function beyond(material, order) {
+    const { wide, low, high, far } = OUTSIDE, m = new THREE.Mesh(new THREE.PlaneGeometry(2 * wide * far, (high - low) * far), material);
+    m.position.set(SIDE + 0.5 + far, 1.2 + (low + high) / 2 * far, SEAT); m.rotation.y = -Math.PI / 2; m.renderOrder = order; material.depthWrite = false; outside.add(m); return m; // they hang in the same place, so neither may claim the depth
+  }
+  const first = beyond(new THREE.MeshBasicMaterial({ map: picture("station/line") }), -3); // its first moment, in case the film isn't here yet
+  const line = reducedMotion ? null : film("station/line", { later: true }), lineScreen = line && beyond(line.material, -2);
+  const wind = t => { if (line?.ready) line.cue(t); }; // have it waiting at the moment it'll start from
   const sets = {};
   let now, view = "rest";
   function setFor(tall) {
@@ -71,9 +84,10 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     const set = (sets[key] = { V: {}, plates: {} });
     for (const n of ["rest", "map", "door", "ride"]) {
       const name = tall ? `${n}-tall` : n, map = picture(`station/${name}`); set.V[n] = VIEWS[name];
-      set.plates[n] = hang(VIEWS[name], DEPTH[n], n === "ride" ? cutout(map) : new THREE.MeshBasicMaterial({ map }), 0);
+      set.plates[n] = hang(VIEWS[name], DEPTH[n], n === "ride" ? carriage(map) : new THREE.MeshBasicMaterial({ map }), 0);
       set.plates[n].visible = false; scene.add(set.plates[n]);
     }
+    set.glass = hang(set.V.ride, DEPTH.ride + 0.02, reflected(set.plates.ride.material.uniforms.map.value), -1); set.glass.visible = false; scene.add(set.glass);
     set.cat = createCat(set.V.rest, `station-${key}`, DEPTH.rest - 0.03, 2, { reducedMotion }); set.cat.mesh.visible = false; scene.add(set.cat.mesh);
     if (!reducedMotion) { set.film = film(tall ? "station/film-tall" : "station/film"); set.screen = hang(set.V.rest, DEPTH.rest - 0.02, set.film.material, 1); set.screen.visible = false; scene.add(set.screen); }
     return set;
@@ -83,7 +97,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     const set = setFor(portrait());
     if (set !== now) { now?.film?.stop(); now = set; if (act) settle(); }
     view = name;
-    Object.values(sets).forEach(s => { for (const n in s.plates) s.plates[n].visible = s === now && n === view; if (s.screen) s.screen.visible = false; s.cat.mesh.visible = false; });
+    Object.values(sets).forEach(s => { for (const n in s.plates) s.plates[n].visible = s === now && n === view; s.glass.visible = s === now && view === "ride"; if (s.screen) s.screen.visible = false; s.cat.mesh.visible = false; });
     outside.visible = view === "ride"; live.visible = view === "rest"; mapFace.visible = view === "rest" || view === "map";
   }
   const shot = (name, lean) => stand(setFor(portrait()).V[name], portrait() ? null : lean);
@@ -173,7 +187,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
 
   let waiting = false; // to be let in, once the film has come
   let ride = null; // { mode: "through" | "arrive", t, rig }
-  const RIDE = { through: 3.4, gather: 1.0, brake: 1.5, slow: 2.4 }; // seconds
+  const RIDE = { through: 5, gather: 1.0, brake: 1.5, slow: 2.4, speed: 18.2 }; // seconds; metres a second. line.py keeps the same pace
   const ease = k => k * k * (3 - 2 * k);
   const hover = { ticket: 0, letter: 0, map: 0 };
   return {
@@ -182,7 +196,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     restFocus: () => board.position,
     dof: { rest: 0, examine: 0.008 },
     lights: {},
-    enter({ settled = false } = {}) { show("rest"); if (settled || reducedMotion) settle(); else waiting = true; },
+    enter({ settled = false } = {}) { show("rest"); wind(0); if (settled || reducedMotion) settle(); else waiting = true; },
     portal: () => ({ shot: shot("ride"), glass: V(SIDE + CAR, 1.4, SEAT), light: "reflection" }),
     // ---- the journey's pieces, for main.js to put in order
     journey: {
@@ -193,14 +207,15 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
       // under way. "through": pulling out, running, then braking into the next stop, nearly
       // still by the end (the whole journey, compressed); "arrive": running in to this platform
       ride(rig, mode) {
-        settle(); show("ride"); ride = { mode, t: 0, rig };
+        settle(); show("ride"); ride = { mode, t: 0, at: 0, rig };
+        if (line?.ready) mode === "arrive" ? line.play(RIDE.through - RIDE.slow, RIDE.through) : line.play(0, RIDE.through);
         if (mode === "arrive") now.film?.cue(OPENS); // so the doors are up the moment you're on the platform
       },
       rideLength: RIDE.through,
       // arriving: stopped at the platform, the doors opening
-      alight(rig) { ride = null; rig.sway = 0; show("rest"); run("open"); },
+      alight(rig) { ride = null; rig.sway = 0; show("rest"); run("open"); wind(0); },
     },
-    reset() { waiting = false; if (ride) ride.rig.sway = 0; ride = null; settle(); show("rest"); },
+    reset() { waiting = false; if (ride) ride.rig.sway = 0; ride = null; settle(); show("rest"); wind(RIDE.through - RIDE.slow); }, // the next ride here is the one coming in
     update(t, dt, picked, hovered, camera) {
       if (setFor(portrait()) !== now) show();
       if (waiting) { waiting = false; if (now.film?.ready) run("arrive"); } // not here yet: the train is already in
@@ -237,8 +252,9 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
           m = (0.3 + 0.7 * up) * (1 - 0.94 * down);
         } else m = Math.max(0.12, 1 - ease(Math.min(1, ride.t / RIDE.slow)) * 0.88);
         ride.rig.sway = m * 0.6;
-        const u = scenery.uniforms; u.at.value += m * dt * 15 / 72; u.smear.value = m * 0.45 / 72;
-        now.plates.ride.material.color.setScalar(0.96 + 0.04 * Math.sin(u.at.value * 60) * m); // what goes by takes a little of the sun
+        ride.at += m * dt * RIDE.speed; if (line) { lineScreen.visible = line.showing; first.visible = !line.showing; line.material.uniforms.k.value = 1; }
+        const u = now.plates.ride.material.uniforms, open = THREE.MathUtils.smoothstep(ride.at, 18, 34) * (1 - THREE.MathUtils.smoothstep(ride.at, 58, 70));
+        u.at.value = ride.at; u.shade.value = 0.5 * (1 - 0.85 * open); // full sun by the water
       }
     },
   };

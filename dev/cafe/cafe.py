@@ -114,7 +114,10 @@ for i in (1, 2): bar(W0 + third * i - .028, W0 + third * i + .028, z0, z1, .03)
 bar(W0, W1, TR - .025, TR + .025, .03)
 for i in range(3): x = W0 + third * (i + .5); bar(x - .011, x + .011, z0, z1)
 for z in (z0 + (TR - z0) / 3, z0 + (TR - z0) * 2 / 3): bar(W0, W1, z - .011, z + .011)
-for sx in (-1, 1): tube([(W0 + third * 1.5 + sx * (third / 2 - .045), FY - .035, 1.52), (W0 + third * 1.5 + sx * (third / 2 - .045), FY - .055, 1.5), (W0 + third * 1.5 + sx * (third / 2 - .045), FY - .055, 1.4)], .006, brass)
+for i in (1, 2):  # a handle on each post, the same both sides: plate, spindle, lever hanging straight down the middle of it
+    x, y = W0 + third * i, FY - .03; box(x - .013, x + .013, y - .005, y + .002, 1.425, 1.545, brass, .002, "handle plate")
+    for z in (1.437, 1.533): tube([(x, y - .003, z), (x, y - .0075, z)], .0042, brass, name="handle screw")
+    tube([(x, y - .004, 1.507), (x, y - .034, 1.507)], .0085, brass, name="handle spindle"); tube([(x, y - .03, 1.514), (x, y - .033, 1.49), (x, y - .035, 1.45), (x, y - .037, 1.4), (x, y - .043, 1.375)], .0078, brass, radii=[1.15, 1.05, .85, .95, 1.1], name="handle lever")
 g = bpy.data.materials.new("pane"); g.use_nodes = True; N, L = g.node_tree.nodes, g.node_tree.links; N.clear(); o = N.new("ShaderNodeOutputMaterial"); mx = N.new("ShaderNodeMixShader"); fr = N.new("ShaderNodeFresnel"); fr.inputs[0].default_value = 1.35; tr = N.new("ShaderNodeBsdfTransparent"); gl = N.new("ShaderNodeBsdfGlossy"); gl.inputs["Roughness"].default_value = .01; tr.inputs[0].default_value = (.96, .985, .97, 1)
 L.new(fr.outputs[0], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(gl.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], o.inputs[0])
 layer("glass"); mesh("glass", [(W0, FY, z0), (W1, FY, z0), (W1, FY, z1), (W0, FY, z1)], [(0, 1, 2, 3)], g)
@@ -232,12 +235,15 @@ def tree(x, y, h, seed, m, per=38):
         if depth < 4:
             for i in range(3 if depth else 4): a = r.uniform(0, 6.28); s = r.uniform(.55, 1.0); nd = (d + Vector((math.cos(a) * s, math.sin(a) * s, r.uniform(-.1, .35)))).normalized(); grow(pts[-1 if i else -2], nd, l * r.uniform(.6, .8), rad * .58, depth + 1)
     grow((x, y, -.3), (r.gauss(0, .07), r.gauss(0, .07), 1), h * .24, h * .019, 0); leaves(tips, .3, per, .07, m)
-tree(-2.5, 5.6, 6.5, 3, leaf[0], 30); tree(1.9, 7.2, 7.5, 11, leaf[1], 30); tree(-.5, 10.5, 9, 21, leaf[0], 24); tree(4.6, 10, 8, 31, leaf[1], 20)
 layer("ground"); box(-30, 30, DEEP, 2.4, -.25, -.12, mat("path", "#8f8672", .9, scan="concrete", size=3), 0); box(-40, 40, 2.4, 40, -.3, -.13, mat("grass", "#68744a", .95), 0); layer("garden")
-leaves([(rng.uniform(-9, 9), 9.4 + rng.uniform(-.35, .35), rng.uniform(0, 1.0)) for _ in range(700)], .16, 26, .05, leaf[1])  # a hedge
-for i, (yy, top, n, m) in enumerate([(14, 3.0, 700, leaf[1]), (18, 6.5, 1300, leaf[0])]):  # trees behind trees, thinning toward the top so the sky comes through
-    q = rng.uniform(-13, 13, n); z = top * rng.beta(1.3, 1.6, n) * (.75 + .35 * np.sin(q * 1.1 + i * 2)); leaves(np.stack([q, yy + rng.uniform(-1, 1, n), z], 1), .3, 16, .11, m)
-box(-30, 30, 22, 22.3, 0, 3.2, mat("far wall", "#e6d9bd", .9), 0)
+PARK = args.only == "garden"  # what the window shows, in full; everything else is only lit through these plainer trees
+if PARK: import park; park.build(globals())
+else:
+    tree(-2.5, 5.6, 6.5, 3, leaf[0], 30); tree(1.9, 7.2, 7.5, 11, leaf[1], 30); tree(-.5, 10.5, 9, 21, leaf[0], 24); tree(4.6, 10, 8, 31, leaf[1], 20)
+    leaves([(rng.uniform(-9, 9), 9.4 + rng.uniform(-.35, .35), rng.uniform(0, 1.0)) for _ in range(700)], .16, 26, .05, leaf[1])  # a hedge
+    for i, (yy, top, n, m) in enumerate([(14, 3.0, 700, leaf[1]), (18, 6.5, 1300, leaf[0])]):  # trees behind trees, thinning toward the top so the sky comes through
+        q = rng.uniform(-13, 13, n); z = top * rng.beta(1.3, 1.6, n) * (.75 + .35 * np.sin(q * 1.1 + i * 2)); leaves(np.stack([q, yy + rng.uniform(-1, 1, n), z], 1), .3, 16, .11, m)
+    box(-30, 30, 22, 22.3, 0, 3.2, mat("far wall", "#e6d9bd", .9), 0)
 
 # ---------------------------------------------------------------- the front of the shop, seen from the garden
 layer("front")
@@ -306,7 +312,7 @@ STREET = args.view.startswith("street")
 p, t, up, aspect = VIEWS[args.view]; cd = bpy.data.cameras.new("cam"); cam = put(bpy.data.objects.new("cam", cd)); cam.location = p; S.camera = cam
 if t: cd.sensor_fit = "VERTICAL"; cd.angle_y = 2 * math.atan(math.tan(math.radians(up) / 2) * MARGIN); cam.rotation_euler = (Vector(p) - Vector(t)).to_track_quat("Z", "Y").to_euler()
 else: cd.type = "ORTHO"; cd.sensor_fit = "VERTICAL"; cd.ortho_scale = .3; cam.rotation_euler = (0, 0, MTURN)  # the menu's cover from straight above, to wear on the live one
-if not STREET and t: cd.dof.use_dof = True; cd.dof.focus_distance = (Vector(p) - Vector((TX, TY, .8))).length; cd.dof.aperture_fstop = 3.5
+if not STREET and t: cd.dof.use_dof = True; cd.dof.focus_distance = (Vector(p) - Vector((TX, TY, .8))).length; cd.dof.aperture_fstop = 9 if PARK else 3.5
 if STREET:  # the light out here: a tree and the next building throw their shade over the front, and the lamps are on inside
     layer("shade"); at = lambda x, z, d: Vector((x, .4, z)) + to * d; tips = []
     for x, z, d, rad, k in [(-2.7, 3.2, 4.2, 1.5, 150), (-1.0, 4.6, 4.4, 1.1, 90), (-3.6, 1.6, 4.0, 1.0, 70), (.6, 5.6, 4.6, .9, 50)]: c = at(x, z, d); tips += [(c.x + rad * R.gauss(0, .5), c.y + rad * R.gauss(0, .4), c.z + rad * R.gauss(0, .45)) for _ in range(k)]

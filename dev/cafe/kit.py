@@ -86,9 +86,9 @@ def tree(x, y, h, seed, m, per=38):
     grow((x, y, -.3), (r.gauss(0, .07), r.gauss(0, .07), 1), h * .24, h * .019, 0); leaves(tips, .3, per, .07, m)
 def lamp(kind, name, **k): d = bpy.data.lights.new(name, kind); [setattr(d, a, b) for a, b in k.items()]; return put(bpy.data.objects.new(name, d))
 
-def render(out, h, aspect, samples, transparent=False):
+def render(out, h, aspect, samples, transparent=False, bounces=(10, 6, 16)):
     S.render.engine = "CYCLES"; pr = bpy.context.preferences.addons["cycles"].preferences; pr.compute_device_type = "METAL"; pr.get_devices()
     for d in pr.devices: d.use = d.type == "METAL"
-    C = S.cycles; C.device = "GPU"; C.samples = samples; C.use_adaptive_sampling = True; C.adaptive_threshold = .02; C.use_denoising = True; C.denoiser = "OPENIMAGEDENOISE"; C.max_bounces = 10; C.diffuse_bounces = 6; C.transparent_max_bounces = 16; C.sample_clamp_indirect = 8; C.caustics_reflective = C.caustics_refractive = False
+    C = S.cycles; C.device = "GPU"; C.samples = samples; C.use_adaptive_sampling = True; C.adaptive_threshold = .02; C.use_denoising = True; C.denoiser = "OPENIMAGEDENOISE"; C.max_bounces, C.diffuse_bounces, C.transparent_max_bounces = bounces; C.sample_clamp_indirect = 8; C.caustics_reflective = C.caustics_refractive = False
     S.render.resolution_x = round(h * aspect); S.render.resolution_y = h; S.render.film_transparent = transparent; i = S.render.image_settings; i.file_format = "OPEN_EXR"; i.color_depth = "16"; i.color_mode = "RGBA" if transparent else "RGB"
     S.render.filepath = str(Path(out).resolve()); bpy.ops.render.render(write_still=True)

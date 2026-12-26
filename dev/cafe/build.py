@@ -20,7 +20,7 @@ def render(name, view, only="all", h=0, s=80, *more):
     print(f"{name}: {time.time() - t:.0f} s", flush=True)
 if a.develop is None:
     for v in ("rest", "rest-tall"):
-        for only, s in (("garden", 48), ("room", 80), ("things", 80), ("bare", 80)): render(f"{v}-{only}", v, only, HIGH[v], s)
+        for only, s in (("garden", 96), ("room", 80), ("things", 80), ("bare", 80)): render(f"{v}-{only}", v, only, HIGH[v], s)
     for v in ("street", "street-tall"): render(v, v, "all", HIGH[v], 80)
     render("menu", "menu", "all", 1200, 64); render("menu-shade", "menu", "all", 1200, 64, "--nosun")
 
@@ -31,7 +31,7 @@ def layer(px, light, gain, corner, path):
     save(film(body, light) * corner, path, al)
 want = lambda *v: [q for q in v if a.develop is None or q in a.develop]
 for v in want("rest", "rest-tall"):
-    k = 2 ** EV[v]; g, r, t = raw(f"{v}-garden")[:, :, :3] * k, raw(f"{v}-room"), raw(f"{v}-things"); h, w = g.shape[:2]
+    k = 2 ** EV[v]; g, r, t = raw(f"{v}-garden")[:, :, :3] * k * OUTSIDE, raw(f"{v}-room"), raw(f"{v}-things"); h, w = g.shape[:2]
     K = np.array([k, k, k, 1], np.float32); whole = over(t * K, over(r * K, g)); light = bloom_of(whole, h * 16 / 9 if v == "rest" else h); c = vignette(h, w, 16 / 9 if v == "rest" else .6)
     save(film(g, light) * c, OUT / f"{v}-garden.webp", quality=88); layer(r, light, k, c, OUT / f"{v}-room.webp"); layer(t, light, k, c, OUT / f"{v}-things.webp")
     x0, x1, y0, y1 = map(float, (RAW / f"{v}-bare.crop").read_text().split()); b = raw(f"{v}-bare"); X, Y = round(x0 * w), round(y0 * h); hh, ww = b.shape[:2]; cut = (slice(Y, Y + hh), slice(X, X + ww))

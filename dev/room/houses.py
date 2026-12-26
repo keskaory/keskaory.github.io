@@ -50,7 +50,7 @@ def chimney(x, y, z0, z1, m, cap, pot):
     w = .3; box(x - w, x + w, y - w, y + w, z0, z1, m, 0); [box(x - w - e, x + w + e, y - w - e, y + w + e, z1 + a, z1 + a + .075, m, .004) for e, a in ((.035, -.15), (.07, -.075))]; box(x - w - .09, x + w + .09, y - w - .09, y + w + .09, z1, z1 + .06, cap, .01)
     for s in (-1, 1): lathe([(.0, 0), (.1, 0), (.105, .04), (.09, .06), (.08, .3), (.1, .32), (.1, .36), (.075, .36), (.07, .2)], pot, (x + s * .14, y, z1 + .06), 24)
 
-def house(x0, x1, y, ground, top, rise, front, wall, trim, tones, r, stack=None, deep=6.5):
+def house(x0, x1, y, ground, top, rise, front, wall, trim, tones, r, stack=None, deep=6.5, both=False):
     """`front`: its gable faces the street; otherwise the roof slopes down toward it."""
     X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)); y1 = y + deep; e = .38; W = x1 - x0
     glassy = bpy.data.materials.get("far pane") or thin(); dark = mat("indoors", "#1d1b19", .9); cloth = mat("their curtains", "#d8d0c0", .95); sash = mat("sash", "#ded8ca", .5); under = mat("soffit", "#a79f92", .85); iron = mat("vent pipe", "#6d6a66", .5)
@@ -62,6 +62,7 @@ def house(x0, x1, y, ground, top, rise, front, wall, trim, tones, r, stack=None,
     # boards: the street side, and the end that can be seen from my window
     gable = lambda w: lambda z: (0, w) if z <= top else ((z - top) / rise * w / 2, w - (z - top) / rise * w / 2)
     boards(Vector((x0, y, 0)), X, -Y, ground, top + (rise if front else 0), gable(W), wall); boards(Vector((x1, y, 0)), Y, X, ground, top + (0 if front else rise), gable(deep), wall)
+    if both: boards(Vector((x0, y1, 0)), -Y, -X, ground, top + (0 if front else rise), gable(deep), wall)  # its other end too, for whoever goes past it
     for x, q in ((x0, y), (x1, y), (x1, y1)): box(x - .06, x + .06, q - .06, q + .06, ground, top, trim, .004)
     # the roof: a deck with shingles on it, boards along its edges, a ridge
     sides = [(Vector((x0 - e, y - e, low)), Y, Vector((along, 0, up))), (Vector((x1 + e, y - e, low)), Y, Vector((-along, 0, up)))] if front else [(Vector((x0 - e, y - e, low)), X, Vector((0, along, up))), (Vector((x0 - e, y1 + e, low)), X, Vector((0, -along, up)))]
@@ -79,6 +80,7 @@ def house(x0, x1, y, ground, top, rise, front, wall, trim, tones, r, stack=None,
     n = 2 if W < 5 else 3
     for j in range(n): window(Vector((x0 + W * (j + .5) / n, y, top - 1.95)), X, -Y, .92, 1.32, trim, sash, glassy, dark, cloth, r)
     for j in range(2): window(Vector((x1, y + deep * (j + .5) / 2, top - 1.95)), Y, X, .92, 1.32, trim, sash, glassy, dark, cloth, r)
+    if both: [window(Vector((x0, y + deep * (j + .5) / 2, top - 1.95)), -Y, -X, .92, 1.32, trim, sash, glassy, dark, cloth, r) for j in range(2)]
     if front: window(Vector(((x0 + x1) / 2, y, top + .28)), X, -Y, .62, .8, trim, sash, glassy, dark, cloth, r)
     else:
         c = Vector((x1, (y + y1) / 2, top + rise * .42)); box(c.x, c.x + .06, c.y - .3, c.y + .3, c.z - .05, c.z + .62, trim, .003); [box(c.x + .03, c.x + .085, c.y - .24, c.y + .24, c.z + .02 + i * .07, c.z + .05 + i * .07, under, 0) for i in range(8)]

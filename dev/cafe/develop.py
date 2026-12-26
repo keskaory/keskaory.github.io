@@ -1,6 +1,7 @@
 """Film for the renders: exposure, bloom round the bright window, a soft shoulder, teal shade."""
 import bpy, numpy as np
 from pathlib import Path
+OUTSIDE = .62  # the coffee shop's window is printed a little darker than its room, so there's something to see in the sun
 def load(p): im = bpy.data.images.load(str(Path(p).resolve())); w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); return a.reshape(h, w, 4)
 def blur(x, s):
     P = int(s * 3) + 1; y = np.pad(x, ((P, P), (P, P), (0, 0)), "edge"); H, W = y.shape[:2]; k = np.exp(-2 * (np.pi * s) ** 2 * (np.fft.fftfreq(H)[:, None] ** 2 + np.fft.rfftfreq(W)[None] ** 2))

@@ -181,7 +181,7 @@ for i, (x, y, h) in enumerate([(-8, -2, 6), (-9.5, 6, 7), (-8.5, 13, 6.5), (-10,
 box(-60, WALL - T, -40, 60, -1.3, -.6, mat("grass", "#68744a", .95), 0); leaves([(rng.uniform(-13, -11), rng.uniform(-12, 60), rng.uniform(-.6, 1.4)) for _ in range(900)], .3, 14, .09, leaf[1])
 
 w = bpy.data.worlds.new("sky"); S.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (*lin("#e2ddd0"), 1); bg.inputs[1].default_value = 2.1
-if args.view != "passing" and not args.view.startswith("ride"): import outside; outside.sky(w, bg); outside.build(blocks, mat)
+if not args.view.startswith("ride"): import outside; outside.sky(w, bg); outside.build(blocks, mat)
 to = Vector((-.86, .27, .44)).normalized(); sun = lamp("SUN", "sun", energy=17, angle=math.radians(.6), color=lin("#ffd9a2")); sun.rotation_euler = to.to_track_quat("Z", "Y").to_euler()
 fill = lamp("AREA", "behind", shape="RECTANGLE", size=4, size_y=2, energy=14, color=lin("#b9d0d2")); fill.location = (-1, Y0 + .2, 2.4); fill.rotation_euler = (math.pi / 2, 0, 0); fill.visible_glossy = False
 if args.haze:
@@ -192,9 +192,8 @@ VIEWS = {  # from, to, degrees seen up and down, width to height: repeated in js
     "map": ((.3, by + .8, 1.66), (WALL, by + .8, 1.66), 39, 2.0), "map-tall": ((.1, by, .98), (WALL, by, .92), 64, .64),
     "door": ((-1.48, DOOR - 2.3, 1.4), (1.0, DOOR + .2, 1.05), 38, 2.0), "door-tall": ((-1.48, DOOR - 2.3, 1.4), (1.0, DOOR + .1, .85), 54, .64),
     "ride": ((SIDE + .5, SEAT, 1.2), (SIDE + W2, SEAT, 1.33), 40, 2.0), "ride-tall": ((SIDE + .5, SEAT, 1.2), (SIDE + W2, SEAT, 1.33), 56, .64),
-    "front": ((-.7, -6.4, 1.6), (2.35, -1.3, 1.2), 42, 1.0),  # only for looking at the cab, with --at 88
-    "passing": ((SIDE + W2 + 1, 0, 3.0), (60, 0, 3.0), None, 8)}
-RIDING, PASSING = args.view.startswith("ride"), args.view == "passing"
+    "front": ((-.7, -6.4, 1.6), (2.35, -1.3, 1.2), 42, 1.0)}  # only for looking at the cab, with --at 88
+RIDING = args.view.startswith("ride")
 FPS, IN, SWING, FAR = 24, 144, 32, 62  # frames spent coming in, frames the doors take, and how far off it starts
 def at(f): return FAR * (1 - min(1, f / IN)) ** 2
 def ajar(f): k = max(0, min(1, (f - IN) / SWING)); return k * k * (3 - 2 * k)
@@ -205,33 +204,16 @@ def pose(f, key=False):
         q.location.y = y + s * (WD / 2 - .05) * (0 if RIDING else ajar(f))
         if key and f >= IN - 1: q.keyframe_insert("location", index=1, frame=f)
 pose(args.at)
-if RIDING or PASSING:  # out on the line: no hall round it
+if RIDING:  # out on the line: no hall round it
     train = {q.name for q in TRAIN.children}
     for q in COL.objects:
-        if q.type != "LIGHT" and q.name not in train and q is not TRAIN and (RIDING or q.location.x < SIDE + 6.5 and not q.name.startswith(("lea", "tr"))): q.hide_render = True
+        if q.type != "LIGHT" and q.name not in train and q is not TRAIN: q.hide_render = True
 if RIDING:  # low sun through the windows behind you, the ceiling lights hardly telling
     sun.rotation_euler = Vector((-.9, .36, .27)).to_track_quat("Z", "Y").to_euler(); bg.inputs[1].default_value = 1.2
     for m in bpy.data.materials:
         if m.name.startswith("tubes"): next(n for n in m.node_tree.nodes if n.type == "EMISSION").inputs[1].default_value = .9
-if PASSING:
-    for q in TRAIN.children: q.hide_render = True
-    sun.data.energy = 6.5; green = [leafmat(f"far leaf {i}", a, b) for i, (a, b) in enumerate((("#5d6b3f", "#8d9450"), ("#6f7a48", "#a0a35c"), ("#4c5f3f", "#74854c")))]
-    for i in range(16): tree(12 + 4 * R.random(), -46 + i * 6.1 + R.uniform(-2, 2), R.uniform(5, 7.5), 200 + i, green[i % 3], 30)
-    def bank(n, x0, x1, z0, z1, size, m, seed):  # foliage in rounded masses, the far ones paler with distance
-        r = np.random.default_rng(seed); at = []
-        for _ in range(n): c, k = (r.uniform(x0, x1), r.uniform(-50, 50), 0), r.uniform(1.2, 3); q = r.normal(size=(60, 3)); q /= np.linalg.norm(q, axis=1)[:, None]; at.append(q * (k, k * 1.3, (z1 - z0) * r.uniform(.5, 1) / 2) + (c[0], c[1], (z0 + z1) / 2 - .3))
-        leaves(np.concatenate(at), .22, 9, size, m)
-    bank(110, 17, 21, -1.2, 1.7, .13, green[2], 1); bank(110, 27, 34, -1.2, 2.6, .17, leafmat("mid", "#7f8a63", "#a3a878"), 2); bank(120, 50, 60, -1, 4.2, .24, leafmat("distant", "#a3a88f", "#bcbea2"), 3)
-    box(5, 200, -80, 80, -1.4, -1.2, mat("meadow", "#7d7f55", .95), 0)
-    walls = [mat(f"house {i}", c, .9, scan="plaster", size=2) for i, c in enumerate(("#b9ad93", "#a8998a", "#c4bba6"))]; tiles = [mat(f"roofs {i}", c, .85, scan="concrete", size=1) for i, c in enumerate(("#6f4a3c", "#5b5550"))]
-    for i in range(24):
-        y, x, a, h = -48 + i * 4.2 + R.uniform(-1.6, 1.6), R.uniform(36, 46), R.uniform(1.1, 1.7), R.uniform(1.5, 3); box(x, x + 6, y - a, y + a, -1.3, h, walls[i % 3], 0); mesh("gable", [(x - .4, y - a - .3, h), (x - .4, y + a + .3, h), (x + 3, y + a * .8, h + .8), (x + 3, y - a * .8, h + .8)], [(0, 1, 2, 3)], tiles[i % 2])
-        for d in (-.5, .5): box(x - .03, x, y + a * d - .16, y + a * d + .16, h - .9, h - .35, iron, 0)
-    for k, (x, top, c) in enumerate(((95, 6.4, "#a9b1a6"), (130, 8.0, "#bcc3bd"))):  # hills, going pale
-        ys = np.linspace(-60, 60, 160); zs = top * (.62 + .2 * np.sin(ys * .07 + k * 2) + .12 * np.sin(ys * .17 + k) + .04 * np.sin(ys * .5)); mesh("hill", [(x, y, -2) for y in ys] + [(x, y, z) for y, z in zip(ys, zs)], [(i, i + 1, 161 + i, 160 + i) for i in range(159)], glow(f"hill {k}", c, .75))
 p, t, up, aspect = VIEWS[args.view]; cd = bpy.data.cameras.new("cam"); cam = put(bpy.data.objects.new("cam", cd)); cam.location = p; S.camera = cam; cam.rotation_euler = (Vector(p) - Vector(t)).to_track_quat("Z", "Y").to_euler(); cd.clip_end = 20000; cd.sensor_fit = "VERTICAL"
-if PASSING: cd.type = "ORTHO"; cd.sensor_fit = "HORIZONTAL"; cd.ortho_scale = 72
-else: cd.angle_y = 2 * math.atan(math.tan(math.radians(up) / 2) * MARGIN)
+cd.angle_y = 2 * math.atan(math.tan(math.radians(up) / 2) * MARGIN)
 if args.view.startswith("rest"): cd.dof.use_dof = True; cd.dof.focus_distance = 7.5; cd.dof.aperture_fstop = 8; bpy.context.view_layer.update(); outside.haze(S, cam, round(args.h * aspect), args.h, WALL, END)
 if args.film is None: render(args.out, args.h, aspect, args.s, transparent=RIDING)
 else:

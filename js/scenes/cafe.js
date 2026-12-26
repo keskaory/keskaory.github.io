@@ -31,10 +31,12 @@ const stirring = map => new THREE.ShaderMaterial({
   vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: /* glsl */ `
     uniform sampler2D map; uniform float time; varying vec2 vUv;
+    float leafy(vec3 c) { return smoothstep(0.0, 0.05, c.g - c.r) * smoothstep(0.03, 0.12, c.g - c.b); } // the house, the trunks and the bench keep still
     void main() {
       float gust = 0.6 + 0.4 * sin(time * 0.37 + vUv.x * 5.0);
       vec2 o = vec2(sin(time * 1.1 + vUv.x * 46.0 + vUv.y * 31.0) + 0.6 * sin(time * 1.9 + vUv.y * 74.0), 0.6 * sin(time * 1.4 + vUv.x * 58.0)) * 0.00075 * gust;
-      gl_FragColor = texture2D(map, vUv + o * smoothstep(0.62, 0.8, vUv.y));
+      vec4 still = texture2D(map, vUv), moved = texture2D(map, vUv + o * smoothstep(0.62, 0.8, vUv.y));
+      gl_FragColor = mix(still, moved, max(leafy(still.rgb), leafy(moved.rgb)));
     }`,
 });
 

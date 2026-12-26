@@ -14,7 +14,7 @@ for arg in sys.argv[1:]:
     scene, view = arg.split(":"); D = C / "cat" / scene / view; J = json.loads((D / "boxes.json").read_text()); w, h = J["size"]; k = 2 ** EV[scene][view.endswith("tall")]
     A, H, T = J["all"], J["head"], J["tail"]; at = (slice(A[2], A[3]), slice(A[0], A[1])); wide = view == "rest"; mine = load(D / "base.exr"); mine[:, :, :3] *= k
     if scene == "cafe":
-        raw = lambda n: load(C / f"cafe/full/{view}-{n}.exr"); K = np.array([k, k, k, 1], np.float32); over = lambda t, u: t[:, :, :3] + u * (1 - t[:, :, 3:]); was = raw("room") * K; things, garden = raw("things") * K, raw("garden")[:, :, :3] * k
+        raw = lambda n: load(C / f"cafe/full/{view}-{n}.exr"); K = np.array([k, k, k, 1], np.float32); over = lambda t, u: t[:, :, :3] + u * (1 - t[:, :, 3:]); was = raw("room") * K; things, garden = raw("things") * K, raw("garden")[:, :, :3] * k * OUTSIDE
         whole = lambda room: over(things, over(room, garden)); glow = lambda c: bloom_of(c, h * 16 / 9 if wide else h); corner = vignette(h, w, 16 / 9 if wide else .6)
     else: was = load(C / ("room/raw" if scene == "room" else "station") / f"{view}.exr"); was[:, :, 3] = 1; was[:, :, :3] *= k; mine[:, :, 3] = 1; whole = lambda room: room[:, :, :3]; glow = lambda c: bloom_of(c, h * 16 / 9); corner = vignette(h, w)
     sat = was.copy(); sat[at] = mine; before, light = glow(whole(was)), glow(whole(sat))  # the glow with the cat in the way of it
