@@ -1,7 +1,7 @@
 """What goes by the train's windows: Berkeley, down to the bay, and back up to the park by the coffee shop. One real place.
 
     ~/.venvs/blender/bin/python line.py OUT.exr --at 0.0 [--w 2048] [--s 64]       one moment, seconds into the ride
-    ~/.venvs/blender/bin/python line.py OUTDIR --film 0 125                        the ride, 24 frames a second
+    ~/.venvs/blender/bin/python line.py OUTDIR --film 0 147 [--half]              the ride, 24 frames a second; --half: the moments halfway between them, for 48
 
 Life-size, in metres. x is away from the train, z is up, and `s` runs along the line the way it goes, left to right in the
 window (y = -s). The eye is at x = 0, z = 1.2, the same as in the carriage picture (station.py --view ride).
@@ -12,7 +12,7 @@ import argparse, sys, time; from pathlib import Path
 from kit import *
 import kit, houses
 from houses import window, shingles, boards, chimney, paint, brick
-A = argparse.ArgumentParser(); A.add_argument("out"); A.add_argument("--at", type=float, default=0); A.add_argument("--w", type=int, default=2048); A.add_argument("--s", type=int, default=64); A.add_argument("--film", type=int, nargs=2); args = A.parse_args()
+A = argparse.ArgumentParser(); A.add_argument("out"); A.add_argument("--at", type=float, default=0); A.add_argument("--w", type=int, default=2048); A.add_argument("--s", type=int, default=64); A.add_argument("--film", type=int, nargs=2); A.add_argument("--half", action="store_true"); args = A.parse_args()
 T0 = time.time(); r = random.Random(6); n_ = np.random.default_rng(8); WATER = -92; X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 # the window as the eye sees it, as slopes: repeated in js/scenes/station.js. SINK looks a touch lower, for more of the bay
 WIDE, LOW, HIGH, SINK = .80, -.11, .295, .05
@@ -302,6 +302,6 @@ if args.film:
         for kp in fc.keyframe_points: kp.interpolation = "LINEAR"
     S.render.use_motion_blur = True; S.render.motion_blur_shutter = .3; S.render.use_persistent_data = True
     for f in range(a, b + 1):
-        if (out / f"{f:03d}.exr").exists(): continue
-        t = time.time(); S.frame_set(f); render(out / f"{f:03d}.exr", H, args.w / H, args.s, bounces=(3, 2, 6)); print(f"frame {f}: {time.time() - t:.0f} s", flush=True)
+        if (out / f"{f:03d}{'h' if args.half else ''}.exr").exists(): continue
+        t = time.time(); S.frame_set(f, subframe=.5 if args.half else 0); render(out / f"{f:03d}{'h' if args.half else ''}.exr", H, args.w / H, args.s, bounces=(3, 2, 6)); print(f"frame {f}: {time.time() - t:.0f} s", flush=True)
 else: cam.location = (0, -travelled(args.at), 1.2); render(args.out, H, args.w / H, args.s, bounces=(3, 2, 6)); print(f"done {time.time() - T0:.0f} s", flush=True)

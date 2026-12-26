@@ -265,7 +265,7 @@ async function main() {
     post.setLook(active.api.look);
     // a scene can set itself going as you arrive (the train pulling in), or be found already
     // settled when you come in through its window
-    if (entered !== active) { entered = active; active.api.enter?.(opts); }
+    if (entered !== active) { entered?.api.left?.(); entered = active; active.api.enter?.(opts); }
   }
 
   // draw a scene once, off screen, from where the camera will be: textures go up to the GPU
@@ -429,7 +429,7 @@ async function main() {
     // the picture on screen is held until the next place's pictures are in (they are, unless you're quick
     // or the connection is slow)
     let here = false; dest.ready(false).then(() => (here = true));
-    const after = (len, ok) => t => t >= len() && ((here && (!ok || ok())) || t > len() + 5);
+    const after = (len, ok) => t => t >= len() && ((here && (!ok || ok() || t > len() + 1.5)) || t > len() + 5);
     const steps = [];
     if (L.journey) {
       const j = L.journey;
@@ -440,7 +440,7 @@ async function main() {
       steps.push({ start: () => j.closeDoors(), hold: 0.5 }); // they start to close: cut on that
       steps.push({ start: () => { rig.set(j.carriage(p)); j.ride(rig, D.journey ? "arrive" : "through"); }, until: after(() => D.journey ? j.homeLength : j.rideLength) });
     } else if (L.exterior) {
-      steps.push({ start: () => { outside(L, true); rig.set(L.exterior.shot(p)); L.exterior.cue("leave"); D.journey?.prepare(); }, until: after(() => 1, D.journey && (() => D.journey.prepared)) });
+      steps.push({ start: () => { outside(L, true); rig.set(L.exterior.shot(p)); L.exterior.cue("leave"); D.journey?.prepare(); }, until: after(() => D.journey ? 0.55 : 1, D.journey && (() => D.journey.prepared)) });
     } else {
       steps.push({ start: () => rig.go(out.shot, PACE.approach), until: t => !rig.moving && (here || t > 6) });
     }
@@ -867,8 +867,8 @@ async function main() {
       reveal = now => {
         if (active.api.up?.() === false && now - since < 2) return; // the train's film hasn't its first picture up yet
         reveal = null;
-        document.body.classList.add("ready"); // the opening picture gives way to the place itself
-        setTimeout(() => document.body.classList.add("lit"), 1000);
+        document.body.classList.add("ready"); // the opening picture gives way to the place itself, slowly
+        setTimeout(() => document.body.classList.add("lit"), 1650);
       };
       scansReady().then(fetchLater);
     }

@@ -21,15 +21,15 @@
   <!-- the place you're opening on, as a small picture, up before anything else has loaded -->
   <script>{ const h = new URLSearchParams(location.search).get("from") || location.hash.slice(1); document.documentElement.dataset.open = !h || h.startsWith("station") ? "station" : h.startsWith("apart") || h.startsWith("apt-") ? "apartment" : "coffee"; }</script>
   <style>
-    .opening { position: fixed; inset: 0; z-index: 89; background: #070908 center / cover no-repeat; pointer-events: none; animation: opening 0.5s ease; transition: opacity 0.9s ease, visibility 0s 0.9s; }
+    .opening { position: fixed; inset: 0; z-index: 89; background: #070908 center / cover no-repeat; pointer-events: none; animation: opening 0.5s ease; transition: opacity 1.6s ease-in-out, visibility 0s 1.6s; }
     .ready .opening { opacity: 0; visibility: hidden; }
     @keyframes opening { from { opacity: 0; } }
     /* opening pictures: written by dev/opening.py */
-    [data-open="station"] .opening { background-image: url(assets/opening/station.webp), url(data:image/webp;base64,UklGRrgAAABXRUJQVlA4IKwAAADwBACdASocABIAPu1iqk2ppaQiMBgMATAdiWUAyNQPSMke2JhRh5yYAXfI8ZFF1kAA/klrLfJqXud0aFXKzKdOI9IPYk5h0mxcuEMDFy70r2uCkkzOKNRmKDlJ+iTdjALq6t2xKa2N8EkjVw13pfGt9wm57zY4EHBT/k1HanxV//jx66p+fpKq3MFXQ5wWKLGUc8Z1Z5Ihvln+63uWowC+7nFMAIsHaZNUAAAA); }
+    [data-open="station"] .opening { background-image: url(assets/opening/station.webp), url(data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADQBACdASocABIAPtVYok2oJSMiN+gBABqJZwDNhDJQYXlzWLhSKh/cRJO7Q1SYEAD+7NjO1QhFowqGSOMEMTvIYMHHYroVZS30qekd7KECa/K5g0ASAAAA); }
     [data-open="coffee"] .opening { background-image: url(assets/opening/coffee.webp), url(data:image/webp;base64,UklGRsAAAABXRUJQVlA4ILQAAADwBACdASocABIAPu1qrFEppaQiqAqpMB2JQBdgASUDbs2Cj+sTmbIaGWS+yU2MacAAzhoc5tUYrJ6Vb2iH/0LRhyPd+QWjeMQYSNjTa9lE+C1AaP8htSVFFyCy3VibKeFkKuTWlbl2qoD9mjeK8uRdfjqvgLaYM5xm/wA92BNQnaCO5BKdr1/x8c6Ks9T0Mdg0ZcRXGzsG5bWJCiPzY3CFMeIb6RDAm0DNAzoPvwy2DPSjQAA=); }
     [data-open="apartment"] .opening { background-image: url(assets/opening/apartment.webp), url(data:image/webp;base64,UklGRsgAAABXRUJQVlA4ILwAAACQBQCdASocABIAPu1mq0+ppSOiMBgIATAdiWMAvzmMlEwjY14t9k+Yoyt8HhzGMyk8vA2WgAD9FNYyf3wGA+ne6W3jr5uYw+B7rfwRuKNOG59AWv+XS7kGHL9Dd2qGazhV4y2RSC3ZfpIeo4538cYHT2KCMaPBUY44DzzKvp5NpdE8y7X4RUtSqCGFi+Hi1wq3a5RucOQLy/8om9u7UcN8V0hZ7hllH+l/ODKD7HriQX4BXlIgStgrRFtAAA==); }
     @media (max-aspect-ratio: 85/100) {
-      [data-open="station"] .opening { background-image: url(assets/opening/station-tall.webp), url(data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAABQBACdASoNABwAPu1iqk2ppaQiMAgBMB2JZQC7AGlfCN1ra+lbny+1Ej4AAP78RW5KSRiNPUzl6qmHcRO2ZrbxpeQ26AgBnV289cvH2f2/blQ/8n74a3KM7tyCy8ibDVr3AzKETcVXO8ngNNUo0QA7Cc3WKgAA); }
+      [data-open="station"] .opening { background-image: url(assets/opening/station-tall.webp), url(data:image/webp;base64,UklGRkAAAABXRUJQVlA4IDQAAABwAgCdASoNABwAA4BaJZwAAudZqGMrsi4+vLAAAP73ckBd7A0G+lfxxq8HSDmpSq0eBwAA); }
       [data-open="coffee"] .opening { background-image: url(assets/opening/coffee-tall.webp), url(data:image/webp;base64,UklGRsYAAABXRUJQVlA4ILoAAADwAwCdASoNABwAPu1iqU2ppaOiMAgBMB2JYgATwBQfCHGTMHREUNOgAPjizuBZDWwzwEzD5zzdhyBt5KzLJEno9VX4ItVYV/A3QR/JIVRifcb0KQl0dtSDPFOCP/c3fCi2n4i/VsuGpLR7Xf+Y1VD4Ntnyf0v9DS8LKuttVnwHEmOMkaY0Y84GINDMpUqiM60EdkLeZHnqJ4hWmVG2yZ5eUp+NZk/uxKAfUQnCAeoj/bt+qx8EZAAAAAA=); }
       [data-open="apartment"] .opening { background-image: url(assets/opening/apartment-tall.webp), url(data:image/webp;base64,UklGRroAAABXRUJQVlA4IK4AAADwBACdASoNABwAPu1orU6ppiSiMAgBMB2JZACdMoAlvxgT8fCCOsKiX8Nt7RORfgAA3jLHUjJGebMA8vgZz784Tqh3jhw7N74WIO4/bxM/EOEq0wGrQ/t2pOe3D2WCHGXSmRH0FgrBUtafNlRu1W8UsV6yjD+eCcUgB9Fx6eqni33civBDkTc24UyLqpXjyZcMcJjJ7YlRXC+gTR4NTPEf4Yjx585gzYVDPsXG4AA=); }
     }

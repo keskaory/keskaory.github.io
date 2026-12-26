@@ -81,6 +81,7 @@ export function film(path, { later = false } = {}) { // `later`: nothing waits f
   const load = (later ? opened : Promise.resolve()).then(() => fetch(urlOf(`${path}.mp4`))).then(r => { if (!r.ok) throw new Error(path); return r.blob(); }).then(b => new Promise((ok, no) => {
     v.oncanplaythrough = ok; v.onerror = () => no(new Error(path)); v.src = URL.createObjectURL(b); v.load();
   })).then(() => { f.ready = true; }).catch(e => { f.failed = true; throw e; });
+  f.loaded = load.then(() => true, () => false);
   if (later) load.catch(e => console.warn("didn't load:", e.message)); else waitFor(load, true);
   const put = () => { map.needsUpdate = true; card.renderer?.initTexture(map); };
   // put a moment up, ready to run. After a jump the browser can go on handing over the old picture

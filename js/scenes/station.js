@@ -75,8 +75,10 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     m.position.set(SIDE + 0.5 + far, 1.2 + (low + high) / 2 * far, SEAT); m.rotation.y = -Math.PI / 2; m.renderOrder = order; material.depthWrite = false; outside.add(m); return m; // they hang in the same place, so neither may claim the depth
   }
   const first = beyond(new THREE.MeshBasicMaterial({ map: picture("station/view") }), -3); // its first moment, in case the film isn't here yet
-  const line = reducedMotion ? null : film("station/view", { later: true }), lineScreen = line && beyond(line.material, -2);
-  const wind = t => { if (line?.ready) line.cue(t); }; // have it waiting at the moment it'll start from
+  const line = reducedMotion ? null : film("station/ride", { later: true }), lineScreen = line && beyond(line.material, -2);
+  let here = false; // whether you're at the station
+  const wind = () => { if (line?.ready && !ride) line.cue(here ? 0 : HOME); }; // have it waiting at the moment the next ride starts from
+  line?.loaded.then(wind);
   const sets = {};
   let now, view = "rest";
   function setFor(tall) {
@@ -189,11 +191,13 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   let ride = null; // { mode: "through" | "arrive", t, rig }
   // seconds into the film. Out to the coffee shop, from a standstill; then, for coming home, the same way
   // back from the bay (`from` metres out) to a stop at the first house. line.py keeps the same pace
-  const RIDE = { through: 5.95, home: 160 / 24, back: 84 / 24, from: 40.7, gather: 2.5, brake: 106 / 24, speed: 18.2 };
-  const RATE = 1.4; // how much quicker it's shown than it was filmed
+  const RIDE = { through: 5.95, back: 78 / 24, from: 36.1, gather: 2.5, brake: 106 / 24, speed: 18.2 };
+  // the film has 60 pictures a second and runs at its own speed, so every refresh of the screen gets
+  // the next one: at any other speed they're held unevenly, and it stutters. That's RATE times quicker than life
+  const RATE = 1.25, HOME = 319 / 60; // where in the film the way home begins
   const ease = k => (k = THREE.MathUtils.clamp(k, 0, 1), k * k * (3 - 2 * k));
   const pace = t => ease(t / RIDE.gather) * (1 - 0.94 * ease((t - RIDE.brake) / 1.5));
-  function upNow() { if (line) { lineScreen.visible = line.showing; first.visible = !line.showing; line.material.uniforms.k.value = 1; } }
+  function upNow() { if (line) { const on = !!ride?.filmed && line.showing; lineScreen.visible = on; first.visible = !on; line.material.uniforms.k.value = 1; } }
   const hover = { ticket: 0, letter: 0, map: 0 };
   return {
     artifacts, look: developed,
@@ -202,32 +206,34 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
     up: () => !(act === "arrive" && !now.film.showing), // whether there's a picture yet
     dof: { rest: 0, examine: 0.008 },
     lights: {},
-    enter({ settled = false } = {}) { show("rest"); waiting = !settled && !reducedMotion; if (waiting) wind(0); else settle(); },
+    enter({ settled = false } = {}) { here = true; show("rest"); waiting = !settled && !reducedMotion; if (waiting) wind(); else settle(); },
     portal: () => ({ shot: shot("ride"), glass: V(SIDE + CAR, 1.4, SEAT), light: "reflection" }),
     // ---- the journey's pieces, for main.js to put in order
     journey: {
       ready(rig) { waiting = false; show("rest"); rig.set(rest()); if (act) settle(); }, // you may be leaving from the train door or the map; and if it's still pulling in, it's in
       get doorsOpen() { return !act; },
-      closeDoors() { run("close"); },
+      closeDoors() { run("close"); wind(); },
       carriage: () => shot("ride"),
       // you're on your way here: have both films waiting at their first pictures, so the cuts are clean
-      prepare() { wind(RIDE.home); if (now.film?.ready) now.film.cue(OPENS); },
+      prepare() { wind(); if (now.film?.ready) now.film.cue(OPENS); },
       get prepared() { return (!line?.ready || line.showing) && (!now.film?.ready || now.film.showing); },
       // under way. "through": pulling out, running, then braking into the next stop, nearly
       // still by the end (the whole journey, compressed); "arrive": running in to this platform
       ride(rig, mode) {
-        settle(); show("ride"); ride = { mode, t: 0, at: mode === "arrive" ? RIDE.from : 0, rig };
-        if (line?.ready) mode === "arrive" ? line.play(RIDE.home, RIDE.home + RIDE.back, RATE) : line.play(0, RIDE.through, RATE);
+        settle(); show("ride"); const filmed = !!line?.ready && (mode === "through" || line.showing); // decided once: a film that turns up on the way is for the next ride
+        ride = { mode, t: 0, at: mode === "arrive" ? RIDE.from : 0, rig, filmed };
+        if (filmed) mode === "arrive" ? line.play(HOME, HOME + RIDE.back / RATE) : line.play(0, RIDE.through / RATE);
         upNow();
         if (mode === "arrive" && now.film?.ready) now.film.cue(OPENS); // so the doors are up the moment you're on the platform
       },
       // without its film (still on its way), only a moment in your seat
-      get rideLength() { return line?.ready ? RIDE.through / RATE : 1.4; },
-      get homeLength() { return line?.ready ? RIDE.back / RATE + 0.1 : 1.2; },
+      get rideLength() { return ride?.filmed ? RIDE.through / RATE : 1.4; },
+      get homeLength() { return ride?.filmed ? RIDE.back / RATE + 0.1 : 1.2; },
       // arriving: stopped at the platform, the doors opening
-      alight(rig) { ride = null; rig.sway = 0; show("rest"); run("open"); if (now.film?.showing) { now.film.material.uniforms.k.value = 1; now.screen.visible = true; } wind(0); },
+      alight(rig) { ride = null; rig.sway = 0; show("rest"); run("open"); if (now.film?.showing) { now.film.material.uniforms.k.value = 1; now.screen.visible = true; } if (!act) wind(); },
     },
-    reset() { waiting = false; if (ride) ride.rig.sway = 0; ride = null; settle(); show("rest"); wind(RIDE.home); }, // the next ride here is the one coming in
+    left() { here = false; wind(); }, // you're somewhere else now, however you got there: the next ride here is the one coming in
+    reset() { waiting = false; if (ride) ride.rig.sway = 0; ride = null; here = false; settle(); show("rest"); wind(); if (now.film?.ready) now.film.cue(OPENS); },
     update(t, dt, picked, hovered, camera) {
       if (setFor(portrait()) !== now) show();
       if (waiting) { waiting = false; if (now.film?.ready) run("arrive"); } // not here yet: the train is already in
@@ -235,7 +241,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
         const f = now.film; wait += dt;
         if (act === "arrive" && f.showing && f.time >= OPENS) board.material.map = boards.open;
         if (f.failed || wait > RUNS[act][1] - RUNS[act][0] + 2.5) settle(); // it never got going
-        else if (f.showing && f.time >= f.end - 0.03) { if (act === "close") f.stop(); else settle(); }
+        else if (f.showing && f.time >= f.end - 0.03) { if (act === "close") f.stop(); else { settle(); wind(); } } // one film at a time: the ride's is wound back once the doors are open
       }
       if (now.film) { // the film over the picture; when it's done the sharper picture comes up through it
         const u = now.film.material.uniforms.k; u.value = act ? (now.film.showing ? 1 : u.value) : Math.max(0, u.value - dt / 0.5);
