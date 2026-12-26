@@ -183,7 +183,28 @@
           "30 deadlift sets",
           "Balance and effort scores"
         ],
-        "caption": "On the balance score, the sign shows which side is pulling harder."
+        "caption": "On the balance score, the sign shows which side is pulling harder.",
+        "workPageOnly": true
+      },
+      "visuals": {
+        "intro": "One lifter's balance score, and the sensor readings behind it.",
+        "charts": [
+          { "title": "Set 3: normal lift", "image": "images/experience/armor-set-3.webp", "width": 863, "height": 680, "seconds": 15, "alt": "Front sensor readings over about 15 seconds of a normal set. The left sensor peaks near 0.4 on each rep and the right near 0.2." },
+          { "title": "Set 4: plank under the right foot", "image": "images/experience/armor-set-4.webp", "width": 863, "height": 680, "seconds": 16.5, "alt": "Front sensor readings over about 16 seconds with a plank under the right foot. The left sensor peaks near 1.0 while the right stays below 0.2." }
+        ],
+        "note": "Front sensors, change in resistance over time. Each peak is one rep.",
+        "balance": {
+          "title": "Balance score for all 6 sets",
+          "max": 5,
+          "rows": [
+            { "label": "1. Light", "value": -1.9 },
+            { "label": "2. Harder", "value": -3.4 },
+            { "label": "3. Harder", "value": -2.7 },
+            { "label": "4. Plank", "value": -5 },
+            { "label": "5. Uneven weight", "value": -2.5 },
+            { "label": "6. Band pull", "value": 1.8 }
+          ]
+        }
       }
     }
   ]
