@@ -48,7 +48,7 @@ if (ready) {
 
     <h2 id="projects">Projects</h2>
     ${projects.map(p => entry({
-      id: p.id, href: urls.project(p.id), title: p.title, sub: (p.stack || []).join(" · "), scan: p.scan || { did: p.summary }, proof: p.evidence,
+      id: p.id, href: urls.project(p.id), title: p.title, role: p.about, sub: (p.stack || []).join(" · "), scan: p.scan || { did: p.summary }, proof: p.evidence,
       links: [linkOr(p.demo, "") && `<a href="${escapeHTML(p.demo)}" target="_blank" rel="noopener">Live dashboard</a>`, linkOr(p.github, "") && `<a href="${escapeHTML(p.github)}" target="_blank" rel="noopener">Code on GitHub</a>`], more: "Read the full story",
     })).join("")}
 

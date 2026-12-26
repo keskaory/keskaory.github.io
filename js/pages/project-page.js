@@ -21,6 +21,7 @@ if (ready) {
     const demo = linkOr(p.demo, "");
     page.insertAdjacentHTML("beforeend", `
       <h1>${escapeHTML(p.title)}</h1>
+      ${p.about ? `<p class="meta">${escapeHTML(p.about)}</p>` : ""}
       <p class="meta">${escapeHTML((p.stack || []).join(" · "))}</p>
       ${sampleNote(p)}
       <div class="detail-body">
@@ -34,8 +35,9 @@ if (ready) {
       </div>
       ${siblings(projects, i, urls.project, x => x.title)}`);
     const side = document.getElementById("side");
-    side.innerHTML = evidence(p.evidence);
+    if (!p.evidence?.workPageOnly) side.innerHTML = evidence(p.evidence);
     if (p.preview?.image) side.appendChild(figure(p.preview, p.id, p.sample));
+    if (!side.children.length) { side.parentElement.classList.add("single"); side.remove(); }
   }
   ready.done();
 }

@@ -9,12 +9,11 @@
       "location": "Berkeley, CA",
       "summary": "How should a free research platform charge for AI without pushing researchers away?",
       "scan": {
-        "did": "Pitched and won Sage, a biomedical research nonprofit, as a client. Then co-managed 6 consultants for 12 weeks to work out how its free research platform should charge for AI.",
+        "did": "Co-managed 6 consultants for 12 weeks to work out how Sage, a biomedical research nonprofit, should charge for AI on its free research platform.",
         "result": "We took a 4-tier pricing plan to Sage's President and CEO, and showed that costs could be cut before charging anyone."
       },
       "responsibilities": [
-        "Pitched and won Sage, a biomedical research nonprofit, as a client for Cornerstone, a UC Berkeley student consulting group.",
-        "Co-managed the 12-week project with one other PM: client check-ins, research plan, weekly assignments for 6 consultants, and review of their work."
+        "Co-managed the 12-week project with one other PM at Cornerstone, a UC Berkeley consulting group: client check-ins, research plan, weekly assignments for 6 consultants, and review of their work."
       ],
       "contributions": [
         "Asked Sage for exact token counts and costs instead of ranges. With them, our cost team built a formula that matched the AI bill to the cent.",
@@ -75,13 +74,12 @@
         "result": "Students told us they follow their friends and wouldn't pay for it, so I presented the case for selling to universities instead."
       },
       "responsibilities": [
-        "Client project with Cornerstone, a UC Berkeley student consulting group.",
         "Owned the market sizing, co-wrote the interview guide and helped run the student interviews."
       ],
       "contributions": [
         "Sized the U.S. higher-ed market: $1.7B TAM, $1.06B SAM (12.2M four-year students) and $84.8M SOM at 8% adoption, with a $53M to $117M range at 5 to 11%.",
-        "Ran student interviews (12 across 3 of us). Students follow their friends to an app, and they won't pay $87 a year while free tools exist.",
-        "Presented 2 of the team's 4 recommendations, built on that finding: sell to universities, not students, and fold the cost into tuition so a whole campus joins at once."
+        "Interviewed students and learned that they use whatever their friends use, and few would pay for an app when free ones work fine.",
+        "Presented 2 of our team's 4 recommendations: sell Slack to universities, and include the cost in tuition so every student gets it."
       ],
       "caseStudy": null,
       "evidence": {
@@ -104,8 +102,16 @@
             "best": true
           }
         ],
-        "caption": "My market sizing, per year. The last bar runs from $53M to $117M at 5% to 11% adoption."
-      }
+        "caption": "My market sizing, per year. The last bar runs from $53M to $117M at 5% to 11% adoption.",
+        "workPageOnly": true
+      },
+      "slide": {
+        "image": "images/experience/slack-market.webp",
+        "width": 1800,
+        "height": 950,
+        "alt": "My market sizing slide, per year: $1.70B for all 19.5M U.S. college students, $1.06B for 12.2M four-year students, and $84.8M at 8% adoption, ranging from $53.0M at 5% to $116.6M at 11%."
+      },
+      "problem": "Slack was looking into expanding to colleges, starting with how students work together. They asked our team how big that market is, what students need from a tool like Slack, and whether to win over students one group at a time or sell to whole universities."
     },
     {
       "id": "ibm-aws",
@@ -113,30 +119,41 @@
       "role": "Strategy Consultant, Cornerstone Consulting",
       "dates": "Mar 2026 – May 2026",
       "location": "Berkeley, CA",
-      "summary": "Designing a developer community for AWS Marketplace.",
+      "summary": "Getting more developers to use IBM's software through AWS Marketplace.",
       "scan": {
-        "did": "Compared 5 rival developer communities, then planned one for IBM on AWS Marketplace: who joins, where they talk, and who moderates.",
-        "result": "Designed how one login could follow a developer from buying a tool, to learning it, to getting help."
+        "did": "Worked on how IBM and AWS could get more developers to use webMethods, IBM's integration software. I studied 5 competitors, planned a developer community and designed the product flow for a proposed developer hub.",
+        "result": "Mapped a 6-step path that takes a developer from finding webMethods on AWS Marketplace to launching with it, using one login the whole way."
       },
       "responsibilities": [
-        "Client project with Cornerstone, a UC Berkeley student consulting group.",
-        "Worked on the community plan and user journey for a proposed IBM webMethods developer hub."
+        "Owned community strategy and product flow for our solution, a proposed developer hub."
       ],
       "contributions": [
-        "Benchmarked 5 rival developer communities, then designed the hub's member tiers, 6 discussion spaces and moderation rules.",
-        "Designed how the hub connects AWS Marketplace, IBM SkillsBuild and the community, so one login, earned badges and deploy status follow a developer through a 6-step journey.",
-        "Wireframed the community entry page from user research and co-built the learning-path screens."
+        "Studied how 5 competitors, including Workato and Zapier, build their developer communities.",
+        "Defined how AWS Marketplace, IBM SkillsBuild and the community connect, so logins, badges and progress carry over.",
+        "Wireframed the community entry page from user research, and co-built the prototype's learning screens.",
+        "Planned how to keep developers active: 3 member levels, 6 discussion spaces, a hackathon and regular events."
       ],
       "caseStudy": null,
       "evidence": {
         "type": "flow",
         "rows": [
-          "AWS Marketplace",
-          "IBM SkillsBuild",
-          "Developer community"
+          "Discover",
+          "Enter the hub",
+          "Learn",
+          "Build",
+          "Connect",
+          "Deploy"
         ],
-        "caption": "The three places the plan connects."
-      }
+        "caption": "The 6 steps I mapped for a new developer.",
+        "workPageOnly": true
+      },
+      "slide": {
+        "image": "images/experience/ibm-aws-journey.webp",
+        "width": 1800,
+        "height": 1012,
+        "alt": "My slide of the developer journey in 6 steps: discover webMethods on AWS Marketplace, enter the hub, learn on SkillsBuild, build in the hub's sandbox, connect with the community, and deploy through Marketplace."
+      },
+      "problem": "IBM and AWS wanted more developers to use webMethods, IBM's integration software, through AWS Marketplace. But developers want to try a tool before they buy it, and there was no single place to find, learn and test webMethods. Our team had 10 weeks to plan a way to win them over."
     },
     {
       "id": "armor-lab",
@@ -150,7 +167,7 @@
         "result": "Made the balance score show which side to fix, on a scale from –5 to +5, by rebuilding my first version, which only showed that something was off. Presented it to UCSD faculty."
       },
       "responsibilities": [
-        "Built a clean dataset of 30 deadlift sets from 5 lifters by decoding raw output from 4 wearable strain sensors, then setting each one to a baseline and smoothing it in MATLAB.",
+        "Built a clean dataset of 30 deadlift sets from 5 lifters in MATLAB by converting raw hexadecimal readings from 4 wearable strain sensors, removing outliers with a Hampel filter, and smoothing the signals with LOESS.",
         "Tested the sensors under 6 conditions, including a plank under one foot, uneven weight and a band pulling to one side, to see how each one shifted the load."
       ],
       "contributions": [

@@ -71,7 +71,7 @@ export function evidence(v) {
   const body = v.type === "bars"
     ? `<dl class="bars">${v.rows.map(r => `<div${r.best ? ' class="best"' : ""}><dt>${escapeHTML(r.label)}</dt><dd><span class="bar" style="width:${(r.value / max * 100).toFixed(1)}%"></span><b>${escapeHTML(r.text)}</b></dd></div>`).join("")}</dl>`
     : `<ol class="flow">${v.rows.map(r => `<li>${escapeHTML(r)}</li>`).join("")}</ol>`;
-  return `<figure class="evidence">${v.title ? `<p class="evidence-title">${escapeHTML(v.title)}</p>` : ""}${body}<figcaption>${escapeHTML(v.caption)}</figcaption></figure>`;
+  return `<figure class="evidence">${v.title ? `<p class="evidence-title">${escapeHTML(v.title)}</p>` : ""}${body}${v.caption ? `<figcaption>${escapeHTML(v.caption)}</figcaption>` : ""}</figure>`;
 }
 
 export const sections = cs =>

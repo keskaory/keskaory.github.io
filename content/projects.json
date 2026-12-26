@@ -3,13 +3,14 @@
   "projects": [
     {
       "id": "oracle",
-      "title": "Oracle: Can a Local AI Beat Polymarket?",
+      "title": "Oracle",
+      "about": "Can a local AI beat Polymarket?",
       "summary": "A small AI on my laptop against Polymarket. The market won, and I can show why.",
       "scan": {
         "did": "Built a full pipeline to find out whether an AI reading the news can out-forecast people betting real money: 2,960 Polymarket questions, time-limited news, a model on my laptop, and a sealed test set.",
         "result": "The market won clearly, and I made sure the test couldn't flatter the AI."
       },
-      "description": "I wanted to know if an AI that reads the news could predict real events better than a prediction market. So I built a pipeline that pulls real Polymarket questions, a news search that only shows the AI headlines from before each forecast, a small model running on my laptop, and a way to score it against the market at the same moment. The short answer is no. The market won pretty clearly, and mixing the AI into the market didn't help either. It's a null result, but I trust it, because I spent most of my time making sure the test couldn't fool me.",
+      "description": "I wanted to know if an AI that reads the news could predict real events better than a prediction market. So I built a pipeline that pulls real Polymarket questions, a news search that only shows the AI headlines from before each forecast, a small model running on my laptop, and a way to score it against the market at the same moment. The short answer is no. The market won pretty clearly, and mixing the AI into the market didn't help either. Most of my time went into keeping the test fair, like only using questions that opened after the AI's training ended.",
       "stack": [
         "Python",
         "DuckDB",
@@ -48,23 +49,23 @@
         "sections": [
           {
             "heading": "Why I did this",
-            "body": "A lot of AI forecasting demos look impressive because the model has quietly seen the answers already, or because it's up against something easy to beat. I wanted a fair fight. Prediction markets felt like the right opponent: real people putting real money on the same questions."
+            "body": "I kept seeing demos of AI predicting the future, and I couldn't tell if they were any good. Sometimes the model had already seen the answers in its training, or it was only compared to something easy to beat. So I compared mine to Polymarket, where people bet real money on the same questions."
           },
           {
             "heading": "What I built",
-            "body": "First a data pipeline (Python and DuckDB) that pulls closed Polymarket markets, takes a weekly snapshot of each one and prices it at the last real trade. That gave me 2,960 questions. Then a news step that searches GDELT for headlines from before each snapshot, and nothing after. The agent is Gemma 3 running on my laptop through Ollama: it picks the headlines that matter and returns a probability as JSON I validate. On top of that sits the scoring, a Streamlit dashboard where you can read every forecast and the model's reasoning, and a live test. On November 15, 2026 my laptop forecast 30 open markets and pushed them to GitHub right away, so the timestamp proves the forecasts came first."
+            "body": "First a data pipeline (Python and DuckDB) that pulls closed Polymarket markets, takes a weekly snapshot of each one and prices it at the last real trade. That gave me 2,960 questions. Then a news step that searches GDELT for headlines from before each snapshot, and nothing after. The agent is Gemma 3 running on my laptop through Ollama: it picks the headlines that matter and returns a probability as JSON I validate. On top of that sits the scoring, a Streamlit dashboard where you can read every forecast and the model's reasoning, and a live test."
           },
           {
-            "heading": "Keeping it honest",
-            "body": "The easiest way to fool yourself here is leakage, a model that already knows how things turned out. So every question opened after the model's training cutoff. I also just asked the models whether they knew the outcomes. The 12B one said yes on 9% of the new questions and 56% of older ones it could have seen, which is about what you'd hope for. I picked my main setup before looking at the test set, opened the test set once, and compared the AI against a version of the market that got the same statistical tuning, so it couldn't win on a technicality."
+            "heading": "Keeping the test fair",
+            "body": "My biggest worry was that the AI already knew the answers. So I only tested it on questions that opened after its training ended. I also asked the models if they knew how each question turned out. The larger one, Gemma 3 12B, said yes on 9% of the new questions and 56% of the older ones it could have seen. I picked my main setup before looking at the test questions, and I only opened them once. When I tried mixing the AI into the market, I compared that to market prices with the same statistical tuning, so any improvement had to come from the AI."
           },
           {
             "heading": "What I found",
-            "body": "The market scored 0.216 and the AI scored 0.281 (Brier, lower is better). The AI was worse in 13 of 14 groups I split the questions into. Combining the two moved the score by basically nothing (−0.0005, 95% CI −0.0012 to +0.0002), and a fitted model gave the AI zero weight. The surprise for me was how good the market already is: its prices are almost perfectly calibrated, with a slope of 0.99. The test could have caught a gain of about 0.048 Brier, so a big edge is ruled out. A tiny one isn't."
+            "body": "The market beat the AI. Its average error was 0.216 and the AI's was 0.281 (Brier score, lower is better). I split the questions into 14 groups, and the AI did worse in 13 of them. Mixing the AI into the market changed the score by only 0.0005, which is too small to mean anything. What surprised me was how accurate the market's prices are. When it said something had a 30% chance, it happened about 30% of the time. With only about 200 test questions, I could only pick up a fairly big gap between the two, and this one was big enough."
           },
           {
             "heading": "What I'd try next",
-            "body": "Run a much bigger model on the same test set, to see if the gap is about model size or the task itself. Give the agent full articles instead of headlines. And let the live test run long enough to get a few hundred resolved questions. Honestly, I think the better question is when a model knows something the crowd doesn't, not whether it can beat the crowd."
+            "body": "I'd run a much bigger model on the same questions to see if mine lost because it was small. I'd also give it full articles, since it only saw headlines. The live test needs more time too, until a few hundred of its questions have been decided. After that, I'd want to look for the kinds of questions where an AI might know something the market doesn't."
           }
         ]
       },
@@ -93,71 +94,65 @@
     },
     {
       "id": "data-101",
-      "title": "Cleaning a Month of Building Sensors in SQL",
-      "summary": "Turning a month of messy UC Berkeley sensor readings into data you can trust.",
+      "title": "UC Berkeley Building Sensors",
+      "summary": "Turning 100,000 messy sensor readings into data you can use, in SQL.",
       "scan": {
-        "did": "Cleaned a month of UC Berkeley building-sensor data in PostgreSQL: caught bad readings sensor by sensor, matched misspelled locations, and filled the gaps where sensors went quiet. Coursework for Data Engineering.",
-        "result": "In a second project, I made a slow lookup about 30 times faster by storing its result."
+        "did": "Took 100,000 raw readings from UC Berkeley's building sensors and made them usable in PostgreSQL. I capped bad readings sensor by sensor, found 771 gaps, and filled in 2,386 missing readings. Coursework for Data Engineering.",
+        "result": "I also sped up slow queries on a second database: one by about 40% with the right index, another about 30 times by saving its result."
       },
       "evidence": {
-        "type": "bars",
+        "type": "flow",
+        "workPageOnly": true,
         "rows": [
-          {
-            "label": "Ordinary view",
-            "text": "4.6 ms",
-            "value": 4.579
-          },
-          {
-            "label": "Materialized view",
-            "text": "0.15 ms",
-            "value": 0.15,
-            "best": true
-          }
-        ],
-        "caption": "Time for the same lookup on a baseball database covering 1871 to 2020."
+          "100,000 raw readings",
+          "Bad readings capped",
+          "771 gaps found",
+          "2,386 readings filled in"
+        ]
       },
-      "description": "Four projects from Data 101, Berkeley's data engineering course. They cover the unglamorous part of data work: cleaning it, storing it well, and making queries fast. My course solutions stay private, but I'm happy to walk through how I approached them.",
+      "description": "The sensors in UC Berkeley's buildings should report every 15 minutes. They don't always, and some of what they send is wrong. I wrote the SQL that finds the bad and missing readings in a month of data and fixes them.",
       "stack": [
         "PostgreSQL",
         "MongoDB",
         "Python",
         "pandas"
       ],
-      "results": [],
+      "results": [
+        {
+          "value": "2,386",
+          "label": "missing readings filled in"
+        },
+        {
+          "value": "About 40%",
+          "label": "less time for a slow query on a second database, with the right index"
+        },
+        {
+          "value": "About 30x",
+          "label": "faster lookup on that database, by saving a query's result"
+        }
+      ],
       "github": "",
       "brief": [
-        "Flagged outliers for each sensor against its own normal range.",
-        "Matched misspelled, scanned location names to the right ones.",
-        "Filled missing 15-minute readings from the ones on either side."
+        "Flagged outliers in 100,000 readings against each sensor's own normal range.",
+        "Found 771 gaps and filled in 2,386 missing readings.",
+        "Fixed 120 misspelled locations by matching each one to the closest real name."
       ],
       "caseStudy": {
         "sections": [
           {
-            "heading": "Building sensors",
+            "heading": "What I did",
             "items": [
               "Compared each reading with that sensor's own median, so one odd sensor couldn't hide or distort the others, then pulled extreme values back to a limit instead of deleting them.",
-              "Matched location names garbled by a document scan to a clean list, using fuzzy text matching.",
-              "Found the gaps in readings that should arrive every 15 minutes and filled them with a straight line between the readings on either side."
+              "Found 771 gaps in readings that should arrive every 15 minutes, and filled in 2,386 missing ones with a straight line between the readings on either side.",
+              "Fixed 120 locations that a bad scan had misspelled, like \"FRANCISC OSAN\" for San Francisco, by matching each one to the closest real name."
             ]
-          },
-          {
-            "heading": "Faster queries",
-            "body": "On a baseball database going back to 1871, I read query plans to see where the time went, then tried views, stored views and indexes. Storing one view's result cut its time from 4.6 to 0.15 milliseconds. Some indexes made no difference at all, which was just as useful to learn."
-          },
-          {
-            "heading": "Movie profits",
-            "body": "I turned IMDb's text budgets and earnings into numbers to rank films by profit. Some hits looked like flops, because U.S.-only earnings were being set against full budgets."
-          },
-          {
-            "heading": "Yelp reviews",
-            "body": "I worked with the same Yelp data in MongoDB, PostgreSQL and pandas to see what each one makes easy and what it makes slow."
           }
         ]
       }
     },
     {
       "id": "nexus",
-      "title": "Nexus: Who Owns What",
+      "title": "Nexus",
       "summary": "Finding the companies behind a company, straight from its SEC filings.",
       "scan": {
         "did": "Built the part of a student team's company map that finds subsidiaries. It locates the right section of a company's annual report, pulls out the names with an AI model, and checks them.",
@@ -170,8 +165,7 @@
           "List of subsidiaries",
           "Names pulled by AI",
           "Checked data"
-        ],
-        "caption": "How a filing becomes data for the map."
+        ]
       },
       "description": "Nexus is an interactive map of how public companies are connected, built by a student team for iPick.ai. I built the subsidiary pipeline: the code that works out which companies a company owns.",
       "stack": [
@@ -185,7 +179,7 @@
       "brief": [
         "Finds the list of subsidiaries inside each annual report.",
         "Pulls out the names with an AI model that runs locally, with a rule-based backup.",
-        "Checks for bad output and duplicates before anything is saved."
+        "Checks the finished file for errors and duplicate companies, then spot-checks a few against the real filings."
       ],
       "caseStudy": {
         "sections": [
@@ -198,13 +192,14 @@
             "items": [
               "A step that finds Exhibit 21 inside a company's annual report on the SEC's site.",
               "A prompt for Llama 3.2, running locally, that returns only the subsidiary names, and returns nothing when a company has no list.",
-              "A rule-based backup for when the model fails, plus checks for invalid output and duplicates.",
+              "A rule-based backup for when the model fails.",
+              "A check of the finished file for errors and duplicate companies, plus a few random companies to compare against the real filings.",
               "Clean JSON files the rest of the team could use."
             ]
           },
           {
             "heading": "What I learned",
-            "body": "Getting an AI model to pull out names is the easy part. The work is in deciding what happens when it's wrong."
+            "body": "Getting the AI to pull out names was honestly the easy part. The harder part was figuring out what to do when it got something wrong, or when a company didn't have a list at all."
           }
         ]
       }
