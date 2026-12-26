@@ -1,5 +1,5 @@
 {
-  "_note": "Real experience. Sage comes from the user's December 2026 project write-up (public sections only: no client bill, usage counts or incidents); the rest from the public resume. Entries marked \"sample\": true are never shown. 'caseStudy' is optional; a section can have a 'body', a list of 'items', or both.",
+  "_note": "Entries marked \"sample\": true are never shown. 'caseStudy' is optional; a section can have a 'body', a list of 'items', or both.",
   "experience": [
     {
       "id": "sage",
@@ -71,7 +71,7 @@
       "summary": "Sizing the U.S. college market and how Slack could win it.",
       "scan": {
         "did": "Sized the U.S. college market for Slack, then helped run 12 student interviews to learn what would get them to use it.",
-        "result": "Students told us they follow their friends and wouldn't pay for it, so I presented the case for selling to universities instead."
+        "result": "Students told us they follow their friends and few would pay for it, so I presented the case for selling to universities instead."
       },
       "responsibilities": [
         "Owned the market sizing, co-wrote the interview guide and helped run the student interviews."
