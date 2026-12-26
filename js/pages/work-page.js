@@ -34,9 +34,14 @@ if (ready) {
     </article>`;
 
   const resume = linkOr(links.resume, "");
-  if (from) document.getElementById("page").insertAdjacentHTML("afterbegin", `<p class="to-scene"><a href="index.html#${from}">Back to the ${places[from]}</a></p>`);
+  // the corner link goes back to whichever place they came from; the station if they came straight here
+  if (from) {
+    const back = document.querySelector(".site-name");
+    back.href = `index.html#${from}`;
+    back.textContent = `Back to the ${places[from]}`;
+  }
   document.getElementById("page").insertAdjacentHTML("beforeend", `
-    <p class="looking">${escapeHTML(person.school)}, ${escapeHTML(person.graduation.replace(/^G/, "g"))}. ${escapeHTML(work.looking)}</p>
+    <p class="looking">${work.education.map(escapeHTML).join("<br>")}</p>
     ${resume || contact.length ? `<p class="index-actions" id="resume">${[resume && `<a class="primary" href="${escapeHTML(resume)}">Resume (PDF)</a>`, ...contact].filter(Boolean).join("")}</p>` : ""}
     ${(person.bio || []).map(p => `<p>${escapeHTML(p)}</p>`).join("")}
 

@@ -152,9 +152,8 @@ body:not(.scene-page) .site-header { position: absolute; }
 .index-actions a.primary { background: var(--paper); border-color: var(--paper); color: #0b0c0b; }
 
 /* work page: the proof beside each entry */
-.to-scene { color: var(--paper-dim); }
 .work .page-inner { display: flow-root; }
-.page .looking { color: var(--paper-dim); max-width: 58ch; }
+.page .looking { color: var(--paper-dim); max-width: 80ch; }
 .see a { padding: 4px 0; }
 .entry { scroll-margin-top: 16px; }
 .also { margin: 28px 0 0; color: var(--paper-dim); }

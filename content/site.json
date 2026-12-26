@@ -57,7 +57,10 @@
   },
   "_subtitles": "Each stop's 'subtitle' is the one line shown, in yellow, after you arrive in a new place. Placeholders: write your own, or delete the line to show none.",
   "work": {
-    "looking": "Looking for a summer 2027 internship in data science, analytics, data engineering, business intelligence, product or strategy.",
+    "education": [
+      "University of California, Berkeley",
+      "B.A. in Data Science (Emphasis: Business & Industrial Analytics), expected December 2027"
+    ],
     "also": [
       "Sales Associate, UNIQLO (Sep 2024 to Feb 2025)",
       "Barista, MandRo Teahouse (Sep 2023 to Mar 2024)"
