@@ -21,6 +21,7 @@ const pair = ([a, t, u], [b, s, v]) => ({ wide: view(a, t, u, WIDE), tall: view(
 const close = (t, off, up, offTall = off) => pair([t.map((v, i) => v + off[i]), t, up], [t.map((v, i) => v + offTall[i] * 1.45 + (i === 1 ? 0.08 : 0)), t, up + 10]);
 const bottle = (x, y, z, dx = 0.02) => pair([[x + dx, y + 0.035, z + 0.42], [x, y, z], 25], [[x + dx, y + 0.06, z + 0.52], [x, y, z], 30]);
 const POSTER_Y = [1.6, 1.615, 1.59, 1.61];
+const RECORD_Z = [0.075, -0.462, -0.978, -1.502]; // on the ledge above them, as in dev/room/records.py
 const VIEWS = {
   rest: pair([[1.66, 1.45, 2.5], [-0.5, 0.76, -1.0], 54], [[1.4, 1.6, 2.5], [0.1, 0.72, -0.95], 72]),
   books: { wide: close([-1.93, 0.62, -1.27], [0.98, 0.15, 0.07], 36).wide, tall: close([-1.93, 0.62, -1.24], [1.36, 0.14, 0.03], 36).tall },
@@ -29,6 +30,7 @@ const VIEWS = {
   jewelry: close([0.81, 0.58, -1.47], [-0.16, 0.26, 0.26], 30),
   photos: pair([[1.5, 1.48, -0.9], [1.6, 1.5, -1.89], 34], [[1.6, 1.5, -0.62], [1.6, 1.5, -1.89], 63]),
   ...Object.fromEntries(POSTER_Y.map((y, i) => [`poster${i}`, close([-2.0985, y, -1.5 + i * 0.52], [1.15, 0, 0.12], 36)])),
+  ...Object.fromEntries(RECORD_Z.map((z, i) => [`vinyl${i}`, close([-2.075, 2.155, z], [0.86, -0.04, 0.03], 36)])),
   ball: close([0.78, 0.12, 0.3], [-0.25, 0.3, 0.55], 36),
   rail: { wide: close([-1.8, 0.93, 1.36], [1.95, 0.36, 0.42], 47).wide, tall: close([-1.8, 0.86, 1.36], [1.5, 0.3, 0.2], 52).tall },
   bottle0: bottle(0.99, 0.62, -1.68, -0.14), bottle1: bottle(1.02, 0.61, -1.55), bottle2: bottle(1.07, 0.61, -1.44),
@@ -56,7 +58,7 @@ const plate = map => new THREE.ShaderMaterial({
 const inSun = p => { const s = (p.z + 1.9) / 2, x = p.x - s, y = p.y + s; return x > -1.2 && x < 0.6 && y > 0.88 && y < 2.2; };
 
 export function buildApartment(scene, content, { reducedMotion = false } = {}) {
-  const { fragrances, site } = content, posters = (content.collections?.posters?.items || []).slice(0, 4);
+  const { fragrances, site } = content, posters = (content.collections?.posters?.items || []).slice(0, 4), records = (content.collections?.records?.items || []).slice(0, 4);
   scene.background = new THREE.Color("#0c0b0b");
 
   const leaf = new THREE.Shape([[0, -0.05], [0.026, -0.008], [0.014, 0.022], [0, 0.05], [-0.014, 0.022], [-0.026, -0.008]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -136,6 +138,7 @@ export function buildApartment(scene, content, { reducedMotion = false } = {}) {
     },
   });
   posters.forEach((p, i) => add(`apt-poster-${p.id}`, `poster${i}`, [0.03, 0.6, 0.6 * (p.shape || 0.667)], [-2.0985, POSTER_Y[i], -1.5 + i * 0.52], { caption: p.title }));
+  records.forEach((r, i) => add(`apt-vinyl-${r.id}`, `vinyl${i}`, [0.06, 0.34, 0.49], [-2.07, 2.16, RECORD_Z[i]], { caption: r.title }));
   add("apt-volleyball", "ball", [0.21, 0.21, 0.21], [0.78, 0.105, 0.3], { caption: "The volleyball" });
   add("apt-rail", "rail", [0.5, 1.6, 1.34], [-1.8, 0.85, 1.36], { caption: "The clothes rail" });
 

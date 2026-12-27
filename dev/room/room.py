@@ -78,6 +78,9 @@ for q, f in zip(old, sorted((Path(__file__).parent / "cards").glob("*.jpg")), st
 from record import record_player
 CAB = (-1.868, -.02); thing[61].matrix_world = Matrix.Translation((*CAB, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z"); group(record_player(), (*CAB, .4175), math.pi / 2)
 
+# my records, on a ledge above the posters
+from records import records, RECORDS; records()
+
 # ---------------------------------------------------------------- outside: the street, the houses opposite, dusk
 from street import street, SUN; street()
 import bmesh; bpy.context.view_layer.update()
@@ -109,6 +112,7 @@ VIEWS = {
     "books": [close((-1.93, .62, -1.27), (.98, .15, .07), 36)[0], close((-1.93, .62, -1.24), (1.36, .14, .03), 36)[1]], "laptop": close((-.54, .515, -.37), (.32, .26, .5), 38), "record": close((-1.88, .62, .02), (.80, .50, .16), 36),
     "jewelry": close((.81, .58, -1.47), (-.16, .26, .26), 30), "photos": [((1.5, 1.48, -.9), (1.6, 1.5, -1.89), 34), ((1.6, 1.5, -.62), (1.6, 1.5, -1.89), 63)],
     **{f"poster{i}": close((-2.0985, 1.6 + (0, .015, -.01, .01)[i], -1.5 + i * .52), (1.15, 0, .12), 36) for i in range(4)},
+    **{f"vinyl{i}": close((-2.075, 2.155, -at), (.86, -.04, .03), 36) for i, (_, at, *_) in enumerate(RECORDS)},
     "ball": close((.78, .12, .3), (-.25, .3, .55), 36), "rail": [close((-1.8, .93, 1.36), (1.95, .36, .42), 47)[0], close((-1.8, .86, 1.36), (1.5, .3, .2), 52)[1]],
     "bottle0": bottle(.99, .62, -1.68, -.14), "bottle1": bottle(1.02, .61, -1.55), "bottle2": bottle(1.07, .61, -1.44),
 }

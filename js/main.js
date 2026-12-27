@@ -128,7 +128,7 @@ async function main() {
   content.experience.forEach(e => (homeStop[e.id] = stopIndex("coffee")));
   homeStop.magazine = stopIndex("coffee");
   content.fragrances.forEach(f => (homeStop[f.id] = stopIndex("apartment")));
-  ["apt-books", "apt-laptop", "apt-record", "apt-jewelry", "apt-photos", "apt-volleyball", "apt-rail", ...(content.collections?.posters?.items || []).map(p => `apt-poster-${p.id}`)].forEach(id => (homeStop[id] = stopIndex("apartment")));
+  ["apt-books", "apt-laptop", "apt-record", "apt-jewelry", "apt-photos", "apt-volleyball", "apt-rail", ...(content.collections?.posters?.items || []).map(p => `apt-poster-${p.id}`), ...(content.collections?.records?.items || []).map(r => `apt-vinyl-${r.id}`)].forEach(id => (homeStop[id] = stopIndex("apartment")));
   ["station-letter", "station-ticket", "station-map", "station-train"].forEach(id => (homeStop[id] = stopIndex("station")));
 
   let current = 0;

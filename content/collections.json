@@ -60,6 +60,16 @@
       }
     ]
   },
+  "records": {
+    "title": "Records",
+    "intro": "",
+    "items": [
+      { "id": "pirouette", "title": "Pirouette" },
+      { "id": "cigarettes", "title": "Cigarettes After Sex" },
+      { "id": "koi", "title": "Koi No Yokan" },
+      { "id": "nebula", "title": "California Nebula" }
+    ]
+  },
   "photos": {
     "title": "Polaroids",
     "intro": "",
