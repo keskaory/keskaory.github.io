@@ -112,8 +112,8 @@ function listPages({ projects, experience, site }, tall) {
     list(lc, experience.map(e => ({ title: e.organization, when: (e.dates.match(/\d{4}/g) || []).pop() || "", line: e.summary, meta: meta(e.role.split(",")[0]), href: urls.work(e.id) })), ...area),
     list(rc, [
       ...projects.map(p => ({ title: p.title, when: p.year || "", line: p.summary, meta: meta(tools(p)), href: urls.work(p.id) })),
-      resume && { title: "Resume", when: "PDF", line: "Everything on one page.", href: resume },
-    ].filter(Boolean), ...area),
+      !tall && resume && { title: "Resume", when: "PDF", line: "Everything on one page.", href: resume }, // on a phone the bar has it
+    ].filter(Boolean), area[0], tall ? h - 105 : area[1]), // and the bar covers the foot of the page
   ];
   return { pages: [l, r], rows };
 }

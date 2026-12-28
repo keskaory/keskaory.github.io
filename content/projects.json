@@ -2,6 +2,95 @@
   "_note": "Entries marked \"sample\": true are never shown on the site; they're layouts to copy. 'preview.format' is chart, screenshot or diagram (only used while 'preview.image' is empty). Set 'image' to a path such as images/projects/your-project.png when you have one.",
   "projects": [
     {
+      "id": "congestion-fee",
+      "year": "2026",
+      "title": "NYC Congestion Fee",
+      "about": "Did a $1.50 fee change Uber and Lyft trips?",
+      "summary": "Did a $1.50 fee change Uber and Lyft trips?",
+      "scan": {
+        "did": "Ran 843 million Uber, Lyft and taxi trips from 2023 to 2025 through Spark to see what changed when New York started charging $1.50 on trips that touch Manhattan's congestion zone.",
+        "result": "Uber and Lyft trips in the zone fell 3.6%, but the zone was falling behind about as fast the year before, so I couldn't pin the drop on the fee."
+      },
+      "description": "On January 5, 2025, New York started adding $1.50 to Uber and Lyft trips that touch Manhattan's congestion zone. I wanted to see what happened to those trips afterward. Trips in the zone fell 3.6% that year while the rest of the city grew 4.9%, which looks like the fee at first. But the same thing was already happening in 2024, before the fee. I couldn't find a clear effect, though I can't rule out a small one.",
+      "stack": [
+        "PySpark",
+        "dbt",
+        "Tableau",
+        "BigQuery",
+        "DuckDB",
+        "Dagster"
+      ],
+      "preview": {
+        "format": "chart",
+        "image": "images/projects/congestion-fee-gap.png",
+        "caption": "Gray is weekly, blue is the yearly average. The sharp dips are holiday weeks."
+      },
+      "results": [
+        {
+          "value": "843 million",
+          "label": "Uber, Lyft and taxi trips cleaned and summarized in Spark"
+        },
+        {
+          "value": "3.6%",
+          "label": "fewer Uber and Lyft trips a day in the zone in 2025"
+        },
+        {
+          "value": "Every day",
+          "label": "GitHub checks for a new month of city data and runs the pipeline when there is one"
+        }
+      ],
+      "github": "https://github.com/keskaory/nyc-rideshare-congestion-fee",
+      "demo": "https://public.tableau.com/app/profile/kaory.gatmaitan/viz/NYCridesharetripsaftercongestionfee/Dashboard1",
+      "brief": [
+        "Ran 843 million trips from 2023 to 2025 through Spark.",
+        "Trips in the fee zone fell 3.6% in 2025.",
+        "The zone was already falling behind before the fee, so I couldn't pin the drop on it."
+      ],
+      "evidence": {
+        "type": "bars",
+        "rows": [
+          {
+            "label": "2024, no fee",
+            "text": "5.2%",
+            "value": 5.2
+          },
+          {
+            "label": "2025, with fee",
+            "text": "4.9%",
+            "value": 4.9,
+            "best": true
+          }
+        ],
+        "caption": "How much Uber and Lyft trips in the zone fell behind the rest of Manhattan each year."
+      },
+      "caseStudy": {
+        "sections": [
+          {
+            "heading": "What I did",
+            "items": [
+              "Built a Spark pipeline that downloads the city's trip records a month at a time, summarizes them and deletes the raw files, since all 36 months come to 19.8 GB.",
+              "Added 2023 as a test year with no fee. If the fee caused the drop, the zone shouldn't have been falling behind before it started.",
+              "Compared the zone with the rest of Manhattan and with everywhere outside it, using a difference-in-differences regression on weekly trips.",
+              "Set up checks that stop the pipeline when a month looks wrong. One caught about 184,000 real taxi rides I had been throwing out as refunds, because their fares were negative.",
+              "Put the 2024 and 2025 results in a Tableau dashboard."
+            ]
+          },
+          {
+            "heading": "What I found",
+            "items": [
+              "Compared with the rest of Manhattan, the zone lost 5.2% in 2024 and 4.9% in 2025. That's about the same with and without the fee.",
+              "Riders paid $4.24 more per trip in the zone, but the fee is only $1.50 of that. Most of the rest was Uber raising its base fares.",
+              "Uber's daily trips in the zone fell 7.9% while Lyft's went up 9.2%."
+            ]
+          },
+          {
+            "heading": "What I can't rule out",
+            "body": "A small effect. Against the rest of Manhattan, I could only reliably pick up a change of about 2.3%. The toll on private cars also started the same day and may have pushed some drivers into Ubers and taxis, so I'm measuring the whole program and not only the $1.50."
+          }
+        ]
+      }
+    },
+    {
       "id": "oracle",
       "year": "2026",
       "title": "Oracle",
