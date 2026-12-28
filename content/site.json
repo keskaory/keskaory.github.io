@@ -110,15 +110,15 @@
     "tools": [
       {
         "area": "Languages and databases",
-        "items": "SQL (PostgreSQL), Python, MATLAB, MongoDB, DuckDB"
+        "items": "SQL (PostgreSQL), Python, MATLAB, MongoDB, DuckDB, BigQuery"
       },
       {
         "area": "Libraries and tools",
-        "items": "pandas, NumPy, scikit-learn, BeautifulSoup, Streamlit, Ollama, Git and GitHub, Excel"
+        "items": "pandas, NumPy, scikit-learn, PySpark, dbt, Tableau, BeautifulSoup, Streamlit, Ollama, Git and GitHub, Excel"
       },
       {
         "area": "Data skills",
-        "items": "Data cleaning, data pipelines, working with APIs, query tuning, statistical testing, testing AI models"
+        "items": "Data cleaning, data pipelines, outlier detection, working with APIs, query tuning, statistical testing, testing AI models"
       },
       {
         "area": "Product and strategy",
