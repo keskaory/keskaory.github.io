@@ -77,7 +77,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   const first = beyond(new THREE.MeshBasicMaterial({ map: picture("station/view") }), -3); // its first moment, in case the film isn't here yet
   const line = reducedMotion ? null : film("station/ride", { later: true }), lineScreen = line && beyond(line.material, -2);
   let here = false; // whether you're at the station
-  const wind = () => { if (line?.ready && !ride) line.cue(here ? 0 : HOME); }; // have it waiting at the moment the next ride starts from
+  const wind = () => { if (line?.ready && !ride) line.cue(here ? 0 : HOME - LEAD); }; // have it waiting at the moment the next ride starts from
   line?.loaded.then(wind);
   const sets = {};
   let now, view = "rest";
@@ -197,6 +197,9 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   // the film has 60 pictures a second and runs at its own speed, so every refresh of the screen gets
   // the next one: at any other speed they're held unevenly, and it stutters. That's RATE times quicker than life
   const RATE = 1.25, HOME = 367 / 60; // where in the film the way home begins
+  // the way home begins at speed, and a film needs a moment to get going: it would stick, then jump. So it's
+  // started this many seconds early, behind the shot before, and is already running at the cut
+  const LEAD = 0.5;
   const ease = k => (k = THREE.MathUtils.clamp(k, 0, 1), k * k * (3 - 2 * k));
   const pace = t => ease(t / RIDE.gather) * (1 - 0.94 * ease((t - RIDE.brake) / 1.5));
   function upNow() { if (line) { const on = !!ride?.filmed && line.showing; lineScreen.visible = on; first.visible = !on; line.material.uniforms.k.value = 1; } }
@@ -216,21 +219,22 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
       get doorsOpen() { return !act; },
       closeDoors() { run("close"); wind(); },
       carriage: () => shot("ride"),
-      // you're on your way here: have both films waiting at their first pictures, so the cuts are clean
-      prepare() { wind(); if (now.film?.ready) now.film.cue(OPENS); },
-      get prepared() { return (!line?.ready || line.showing) && (!now.film?.ready || now.film.showing); },
+      // you're on your way here: have the ride running and the doors waiting at their first picture, so the cuts are clean
+      prepare() { if (line?.ready) line.play(HOME - LEAD, HOME + RIDE.back / RATE, { unseen: HOME }); if (now.film?.ready) now.film.cue(OPENS); },
+      get prepared() { return (!line?.ready || line.failed || (line.showing && line.time >= HOME)) && (!now.film?.ready || now.film.showing); },
       // under way. "through": pulling out and running, cut at `rideLength`; left to run it brakes
       // into the next stop, nearly still by the end; "arrive": running in to this platform
       ride(rig, mode) {
-        settle(); show("ride"); const filmed = !!line?.ready && (mode === "through" || line.showing); // decided once: a film that turns up on the way is for the next ride
-        ride = { mode, t: 0, at: mode === "arrive" ? RIDE.from : 0, rig, filmed };
-        if (filmed) mode === "arrive" ? line.play(HOME, HOME + RIDE.back / RATE) : line.play(0, RIDE.through / RATE);
+        settle(); show("ride"); const filmed = !!line?.ready && !line.failed && (mode === "through" || line.showing); // decided once: a film that turns up on the way is for the next ride
+        const began = filmed && mode === "arrive" ? THREE.MathUtils.clamp((line.time - HOME) * RATE, -LEAD * RATE, 1) : 0; // the film is where it is: the rest keeps to it
+        ride = { mode, t: began, began, at: mode === "arrive" ? RIDE.from : 0, rig, filmed };
+        if (filmed && mode === "through") line.play(0, RIDE.through / RATE); // the way home is already running (prepare)
         upNow();
         if (mode === "arrive" && now.film?.ready) now.film.cue(OPENS); // so the doors are up the moment you're on the platform
       },
       // without its film (still on its way), only a moment in your seat
       get rideLength() { return ride?.filmed ? RIDE.cut / RATE : 1.4; },
-      get homeLength() { return ride?.filmed ? RIDE.back / RATE + 0.1 : 1.2; },
+      get homeLength() { return ride?.filmed ? (RIDE.back - ride.began) / RATE + 0.1 : 1.2; },
       // arriving: stopped at the platform, the doors opening
       alight(rig) { ride = null; rig.sway = 0; show("rest"); run("open"); if (now.film?.showing) { now.film.material.uniforms.k.value = 1; now.screen.visible = true; } if (!act) wind(); },
     },

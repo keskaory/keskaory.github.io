@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { waitFor } from "./scans.js";
 import { seeded } from "./textures.js";
+import { framesOf } from "./frames.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const MARGIN = 1.05; // the pictures reach a little past the frame, for the camera to drift in
@@ -76,22 +77,44 @@ export function film(path, { later = false } = {}) { // `later`: nothing waits f
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: "uniform sampler2D map; uniform float k; varying vec2 vUv; void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)), k); }",
   });
-  const f = { material, ready: false, failed: false, showing: false, end: 0, get time() { return v.currentTime; } };
+  const f = { material, ready: false, failed: false, showing: false, end: 0, get time() { return pictures ? at : v.currentTime; } };
+  let pictures = null, at = 0, still = null; // its pictures one by one (frames.js), where that can be done; the moment, and the picture that's up
+  let coming = null; // { from, turn, promise }: a moment asked for that isn't up yet
   let turn = 0, held = null; // `held`: the moment that's up and waiting
-  const load = (later ? opened : Promise.resolve()).then(() => fetch(urlOf(`${path}.mp4`))).then(r => { if (!r.ok) throw new Error(path); return r.blob(); }).then(b => new Promise((ok, no) => {
-    v.oncanplaythrough = ok; v.onerror = () => no(new Error(path)); v.src = URL.createObjectURL(b); v.load();
+  const load = (later ? opened : Promise.resolve()).then(() => fetch(urlOf(`${path}.mp4`))).then(r => { if (!r.ok) throw new Error(path); return r.arrayBuffer(); }).then(async b => (pictures = await framesOf(b)) ? null : new Promise((ok, no) => {
+    v.oncanplaythrough = ok; v.onerror = () => no(new Error(path)); v.src = URL.createObjectURL(new Blob([b], { type: "video/mp4" })); v.load();
   })).then(() => { f.ready = true; }).catch(e => { f.failed = true; throw e; });
   f.loaded = load.then(() => true, () => false);
   if (later) load.catch(e => console.warn("didn't load:", e.message)); else waitFor(load, true);
   const put = () => { map.needsUpdate = true; card.renderer?.initTexture(map); };
+  const hang = p => { // one picture up
+    if (!p) return;
+    if (!still) { const t = material.uniforms.map.value = new THREE.Texture(); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
+    const t = material.uniforms.map.value; t.image = p; t.needsUpdate = true; card.renderer?.initTexture(t); still?.close(); still = p;
+  };
   // put a moment up, ready to run. After a jump the browser can go on handing over the old picture
   // for a while, so it isn't `showing` until the picture itself says it's the right one. The first
   // to ask for it can still be given the one before, so it's put on the graphics card here, twice, and
   // the cut only has to show it
   f.cue = from => {
+    if (coming?.from === from && coming.turn === turn && !pictures?.dead) return coming.promise; // starting over would only take longer
     const mine = ++turn;
-    if (held === from) { f.showing = true; return Promise.resolve(true); }
+    if (held === from && !pictures?.dead) { f.showing = true; return Promise.resolve(true); }
     held = null; f.showing = false; v.pause();
+    if (pictures) {
+      const promise = new Promise(res => {
+        const i = Math.round(from * pictures.rate); at = from; pictures.start(i);
+        const look = () => {
+          if (mine !== turn) return res(false);
+          if (pictures.dead) { f.failed = true; return res(false); }
+          const p = pictures.take(i); if (!p) return requestAnimationFrame(look);
+          coming = null; hang(p); held = from; f.showing = true; res(true);
+        };
+        look();
+      });
+      if (held !== from) coming = { from, turn: mine, promise };
+      return promise;
+    }
     return new Promise(res => {
       let done = false;
       const up = () => { if (done) return; done = true; if (mine === turn) { held = from; put(); f.showing = true; res(true); } else res(false); };
@@ -101,7 +124,27 @@ export function film(path, { later = false } = {}) { // `later`: nothing waits f
       v.addEventListener("seeked", () => setTimeout(ask, v.requestVideoFrameCallback ? 300 : 20), { once: true }); v.currentTime = from;
     });
   };
-  f.play = async (from, to, rate = 1) => { f.end = to; if (await f.cue(from)) { held = null; v.playbackRate = rate; await v.play().catch(() => { f.failed = true; }); } };
+  // `unseen`: it's running before it's on screen, up to this moment. Its pictures still go to the graphics card,
+  // or the browser hands them over unevenly once it is
+  f.play = async (from, to, { unseen = 0 } = {}) => {
+    f.end = to; const up = f.cue(from), asked = turn;
+    if (!await up || asked !== turn) return; // something else was asked for meanwhile (Skip does that)
+    held = null; const mine = ++turn;
+    if (pictures) { // by the screen's clock: at 60 a second, every refresh gets the next picture
+      let last = null;
+      const step = now => {
+        if (mine !== turn) return;
+        if (pictures.dead) { f.failed = true; return; }
+        at = Math.min(to, at + (last === null ? 0 : Math.min(0.1, (now - last) / 1000))); last = now;
+        hang(pictures.take(Math.round(at * pictures.rate)));
+        if (at < to) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step); return;
+    }
+    const feed = () => { if (mine !== turn || v.currentTime >= unseen) return; put(); requestAnimationFrame(feed); };
+    if (unseen) feed();
+    await v.play().catch(() => { f.failed = true; });
+  };
   f.stop = () => { turn++; v.pause(); };
   return f;
 }
