@@ -23,9 +23,21 @@ export async function startPage() {
   document.querySelector(".loading")?.remove();
   return {
     content,
-    done: () => requestAnimationFrame(() => fade?.classList.remove("in")),
+    done: () => {
+      const contact = contactLinks(content.site.links); // the same links again at the end, for whoever has read this far
+      if (contact) document.getElementById("page").insertAdjacentHTML("beforeend", `<p class="index-actions at-end">${contact}</p>`);
+      requestAnimationFrame(() => fade?.classList.remove("in"));
+    },
   };
 }
+
+// resume, email, LinkedIn and GitHub, leaving out any that aren't filled in
+export const contactLinks = links => [
+  linkOr(links.resume, "") && `<a class="primary" href="${escapeHTML(links.resume)}">Resume (PDF)</a>`,
+  linkOr(links.email, "") && `<a href="mailto:${escapeHTML(links.email)}">${escapeHTML(links.email)}</a>`,
+  linkOr(links.linkedin, "") && `<a href="${escapeHTML(links.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>`,
+  linkOr(links.github, "") && `<a href="${escapeHTML(links.github)}" target="_blank" rel="noopener">GitHub</a>`,
+].filter(Boolean).join("");
 
 // back to the menu if that's where this was opened, otherwise to the work page
 export function setBack(el, id, section) {

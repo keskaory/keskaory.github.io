@@ -88,6 +88,14 @@ body[data-title="1"]:not(.moving):not(.examining) .site-header :is(.site-name, .
 .next:hover { color: var(--paper); }
 .examining .next, .reading .next { opacity: 0; visibility: hidden; pointer-events: none; } /* reading has its own previous/next */
 
+/* the way past a journey: in the middle of the lower bar, away from the next link, so a second tap can't start another */
+.skip-ride {
+  position: fixed; left: 50%; bottom: calc(5.25vh - 22px); transform: translateX(-50%); z-index: 12;
+  min-width: 88px; height: 44px; padding: 0 18px; background: none; border: 0; cursor: pointer;
+  font-family: var(--sans); font-size: 16px; color: var(--paper); text-decoration: underline; text-underline-offset: 0.25em;
+}
+body:not(.cutting) .skip-ride { visibility: hidden; }
+
 /* subtitle line */
 .caption {
   position: fixed; left: 50%; bottom: 9vh; z-index: 10; margin: 0;
@@ -211,7 +219,14 @@ body[data-title="1"]:not(.moving):not(.examining) .site-header :is(.site-name, .
 /* ---- phones and tall windows */
 @media (max-width: 720px), (max-aspect-ratio: 85/100) {
   .site-school { display: block; margin: 2px 0 0; font-size: 14px; }
-  .chapters { display: none; }
+  .chapters { top: 92px; right: auto; left: 16px; transform: none; font-size: 15px; } /* a row under the header */
+  .chapters > ol { display: flex; gap: 16px; }
+  .chapters > ol > li { margin: 0; }
+  .chapters a { display: block; padding: 9px 0; }
+  .chapters .chapter.current > a { text-decoration: underline; }
+  .chapters a { color: var(--paper); }
+  .chapters::before { inset: -92px auto -28px -16px; width: 100vw; background: linear-gradient(rgb(4 5 5 / 0.72) 72%, rgb(4 5 5 / 0)); }
+  .skip-ride { bottom: calc(3vh - 22px); }
   .title-card { left: 16px; right: 16px; bottom: 64px; max-width: none; }
   .title-card::before { inset: -60px -16px -64px; background: radial-gradient(ellipse 66% 34% at 14% 32%, rgb(3 4 4 / 0.72), rgb(3 4 4 / 0.5) 50%, rgb(3 4 4 / 0)), linear-gradient(rgb(3 4 4 / 0) 18%, rgb(3 4 4 / 0.2) 36%, rgb(3 4 4 / 0.8) 54%); } /* behind the words; lighter on the right, where the cat sits */
   .title-name { font-size: 46px; }
@@ -228,7 +243,7 @@ body[data-title="1"]:not(.moving):not(.examining) .site-header :is(.site-name, .
   .examine-short { font-size: 17px; margin-bottom: 12px; }
   .examine-facts dt { font-size: 24px; }
   .caption { bottom: 64px; }
-  body[data-title="1"] .caption { bottom: auto; top: 112px; }
+  body[data-title="1"] .caption { bottom: auto; top: 148px; }
 }
 
 /* keep the header readable when something bright fills the top of the frame */

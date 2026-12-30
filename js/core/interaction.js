@@ -1,6 +1,6 @@
 // Pointer handling for a scene: which artifact is under the pointer, clicks,
 // taps, and horizontal drags (used to turn an object in your hand).
-// On touch screens the first tap focuses an object and the second opens it.
+// A tap opens an object, as a click does; a swipe does nothing.
 import * as THREE from "three";
 
 export class Interaction {
@@ -50,8 +50,8 @@ export class Interaction {
     const id = this.pick(e);
     if (e.pointerType === "mouse") this.h.pointer?.(this.ndc.x, this.ndc.y);
     if (this.down && e.pointerId === this.down.id) {
-      const dx = e.clientX - this.down.x;
-      if (Math.abs(dx) > 3 || this.down.dragging) {
+      const dx = e.clientX - this.down.x; // a finger is never quite still during a tap
+      if (Math.abs(dx) > (e.pointerType === "mouse" ? 3 : 10) || this.down.dragging) {
         this.down.dragging = true;
         this.h.drag?.(e.clientX - this.down.lastX);
         this.down.lastX = e.clientX;
@@ -64,7 +64,7 @@ export class Interaction {
   }
 
   press(e) {
-    this.down = { id: e.pointerId, x: e.clientX, lastX: e.clientX, dragging: false };
+    this.down = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, dragging: false };
     this.canvas.setPointerCapture(e.pointerId);
   }
 
@@ -73,16 +73,9 @@ export class Interaction {
     this.down = null;
     if (!d) return;
     if (d.dragging) { this.canvas.style.cursor = this.hovered ? "pointer" : ""; return; }
-    if (!this.enabled) return;
+    if (!this.enabled || Math.abs(e.clientY - d.y) > 10) return;
 
     const id = this.pick(e);
-    if (e.pointerType !== "mouse") {
-      // touch: the first tap names a thing, the second opens it; with no name to show, one tap opens it
-      if (id && (id === this.hovered || this.h.wordless?.(id))) this.h.select?.(id, this.at);
-      else if (id) this.setHover(id);
-      else { this.setHover(null); this.h.empty?.(); }
-      return;
-    }
     if (id) this.h.select?.(id, this.at);
     else this.h.empty?.();
   }

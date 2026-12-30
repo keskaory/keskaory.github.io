@@ -62,7 +62,7 @@ button { font: inherit; color: inherit; }
 body:not(.scene-page) .fade:not(.in) { transition-duration: 0.6s; }
 
 /* reading pages */
-.page { min-height: 100vh; padding: 140px clamp(16px, 6vw, 80px) 100px; }
+.page { min-height: 100vh; padding: 66px clamp(16px, 6vw, 80px) 100px; }
 .page-inner { max-width: 68ch; }
 .page h1 { font-weight: 400; font-size: clamp(40px, 6vw, 64px); line-height: 1.12; margin: 0 0 12px; letter-spacing: -0.01em; text-wrap: balance; }
 .page h2 { font-weight: 400; font-size: 26px; line-height: 1.3; margin: 56px 0 10px; }
@@ -80,7 +80,7 @@ body:not(.scene-page) .fade:not(.in) { transition-duration: 0.6s; }
 @media (max-width: 640px) {
   .site-header { flex-direction: column; gap: 4px; padding-top: 16px; }
   .site-header nav { gap: 18px; }
-  .page { padding-top: 120px; }
+  .page { padding-top: 34px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -98,8 +98,14 @@ body:not(.scene-page) .fade:not(.in) { transition-duration: 0.6s; }
 .plain-list { list-style: none; padding: 0; margin: 0; }
 .plain-list li { margin: 0 0 6px; }
 .site-header [aria-current="page"] { color: var(--paper); }
-/* on reading pages the header scrolls away with the page instead of floating over text */
-body:not(.scene-page) .site-header { position: absolute; }
+/* on reading pages the header stays at the top, on its own background so text doesn't show through */
+body:not(.scene-page) .site-header { position: sticky; background: var(--night); border-bottom: 1px solid var(--line); pointer-events: auto; }
+body:not(.scene-page) .site-header a { padding-block: 8px; margin-block: -8px; } /* easier to tap; doesn't change the layout */
+html { scroll-padding-top: 75px; } /* so what you jump to isn't under it */
+@media (max-width: 640px) {
+  body:not(.scene-page) .site-header { top: -50px; gap: 10px; padding-bottom: 10px; } /* the name scrolls off; the links stay */
+  html { scroll-padding-top: 46px; }
+}
 
 /* detail pages (project, experience) */
 .loading { color: var(--paper-dim); font-style: italic; }
@@ -128,7 +134,7 @@ body:not(.scene-page) .site-header { position: absolute; }
 }
 
 /* work page: one row each, so it can be read down either column */
-.work { padding-top: 116px; }
+.work { padding-top: 41px; }
 .work .meta { margin-bottom: 26px; }
 .work h2 { scroll-margin-top: 32px; margin: 52px 0 0; font-size: 32px; }
 .entry { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 8px 56px; padding: 26px 0 28px; border-top: 1px solid var(--line); }
@@ -147,6 +153,7 @@ body:not(.scene-page) .site-header { position: absolute; }
 
 /* the Index's first line of business: the resume, and how to get in touch */
 .index-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 26px 0 6px; font-family: var(--sans); font-size: 15px; }
+.index-actions.at-end { margin-top: 48px; }
 .index-actions a { padding: 9px 16px; border: 1px solid rgb(233 226 211 / 0.3); border-radius: 2px; text-decoration: none; color: var(--paper); }
 .index-actions a:hover, .index-actions a:focus-visible { border-color: var(--paper); }
 .index-actions a.primary { background: var(--paper); border-color: var(--paper); color: #0b0c0b; }

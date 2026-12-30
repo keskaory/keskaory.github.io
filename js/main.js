@@ -190,7 +190,6 @@ async function main() {
       const a = findArtifact(id);
       if (mode === "rest" || (mode === "examine" && a !== selected)) examine(a);
     },
-    wordless: id => id.startsWith("magazine:") || id.startsWith("part:") || !!findArtifact(id)?.wordless,
     empty: () => { if (!stepIn()) putBack(); },
     drag: dx => { if (mode === "examine" && selected && selected.drag) selected.drag(dx); },
   });
@@ -414,7 +413,7 @@ async function main() {
   // establishing shot from outside (the street for the coffee shop, the building across the way for
   // home) or, for the station, the train itself:
   //   leaving the station: the platform held, doors open | they start to close -> cut | seated in
-  //     the carriage, the train pulling out, running, braking into the next stop -> cut
+  //     the carriage, the train pulling out and running, until the bay opens up -> cut
   //   leaving elsewhere: the place from outside as you go (a car passes the coffee shop)
   //   arriving at the station: the carriage running in -> cut | the platform, doors opening
   //   arriving elsewhere: the place from outside (a car passes the coffee shop) -> cut |
@@ -435,12 +434,12 @@ async function main() {
       const j = L.journey;
       steps.push({ // the platform: doors open, a beat for the open carriage to register
         start: () => j.ready(rig),
-        until: (t, s) => { if (s.openAt == null && j.doorsOpen) s.openAt = t; return s.openAt != null && t - s.openAt > 0.25; },
+        until: (t, s) => { if (s.openAt == null && j.doorsOpen) s.openAt = t; return s.openAt != null && t - s.openAt > 0.1; },
       });
-      steps.push({ start: () => j.closeDoors(), hold: 0.5 }); // they start to close: cut on that
+      steps.push({ start: () => j.closeDoors(), hold: 0.4 }); // they start to close: cut on that
       steps.push({ start: () => { rig.set(j.carriage(p)); j.ride(rig, D.journey ? "arrive" : "through"); }, until: after(() => D.journey ? j.homeLength : j.rideLength) });
     } else if (L.exterior) {
-      steps.push({ start: () => { outside(L, true); rig.set(L.exterior.shot(p)); L.exterior.cue("leave"); D.journey?.prepare(); }, until: after(() => D.journey ? 0.55 : 1, D.journey && (() => D.journey.prepared)) });
+      steps.push({ start: () => { outside(L, true); rig.set(L.exterior.shot(p)); L.exterior.cue("leave"); D.journey?.prepare(); }, until: after(() => D.journey ? 0.55 : 0.6, D.journey && (() => D.journey.prepared)) });
     } else {
       steps.push({ start: () => rig.go(out.shot, PACE.approach), until: t => !rig.moving && (here || t > 6) });
     }
@@ -449,16 +448,16 @@ async function main() {
       steps.push({ start: () => { outside(null, false); enter(); rig.set(j.carriage(p)); j.ride(rig, "arrive"); }, until: t => t >= j.homeLength });
       steps.push({ // the platform: stopped, doors opening, held until they're open
         start: () => { j.alight(rig); rig.set(rest); },
-        until: t => t > 0.7, // they go on opening as the place is yours again
+        until: t => t > 0.5, // they go on opening as the place is yours again
       });
     } else if (D.exterior) {
-      steps.push({ start: () => { enter(); outside(D, true); rig.set(D.exterior.shot(p)); D.exterior.cue("arrive"); }, hold: 1.4 });
+      steps.push({ start: () => { enter(); outside(D, true); rig.set(D.exterior.shot(p)); D.exterior.cue("arrive"); }, hold: 0.9 });
       steps.push({ // inside: the existing composition, settling the last few centimetres
         start: () => {
           outside(null, false);
           const back = viewDir(rest).multiplyScalar(-0.06);
           rig.set({ ...rest, position: rest.position.clone().add(back) });
-          rig.go(rest, 1);
+          rig.go(rest, 0.7);
           D.exterior.cue("inside");
         },
         until: () => !rig.moving,
@@ -482,6 +481,7 @@ async function main() {
     const landed = current;
     interaction.enabled = false;
     caption.hide();
+    clearTimeout(subTimer); clearTimeout(subOff); subtitleEl.classList.remove("on"); document.body.classList.remove("subtitling"); // the last place's line stays there
     if (!reduced) document.body.classList.add("cutting"); // the bars come in for the journey
     const settle = () => {
       document.body.classList.remove("cutting");
@@ -629,34 +629,8 @@ async function main() {
     setTimeout(() => { location.href = href; }, reduced ? 350 : 1250);
   }
 
-  // ---- input: wheel, swipe and keys step one stop at a time
-  let wheelAcc = 0, wheelLock = 0;
-  window.addEventListener("wheel", e => {
-    if (mode === "examine" && selected?.reader) {
-      const now = performance.now();
-      if (now < wheelLock) return;
-      wheelAcc += e.deltaY;
-      if (Math.abs(wheelAcc) > 60) { const d = Math.sign(wheelAcc); wheelAcc = 0; wheelLock = now + 1300; putBack({ focus: false, move: false }); goTo(current + d); } // scrolling on puts the menu down
-      return;
-    }
-    if (mode !== "rest" || e.target.closest(".examine")) return;
-    const now = performance.now();
-    if (now < wheelLock) return;
-    wheelAcc += e.deltaY;
-    if (Math.abs(wheelAcc) > 60) {
-      goTo(current + Math.sign(wheelAcc));
-      wheelAcc = 0;
-      wheelLock = now + 1300;
-    }
-  }, { passive: true });
-  let touchY = null;
-  canvas.addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
-  canvas.addEventListener("touchend", e => {
-    if (touchY === null || mode !== "rest") return;
-    const dy = touchY - e.changedTouches[0].clientY;
-    if (Math.abs(dy) > 60) goTo(current + Math.sign(dy));
-    touchY = null;
-  }, { passive: true });
+  // ---- input. Scrolling and swiping never change the scene: it's too easy to do by accident. The ways
+  // between scenes are the chapter list, the next link, the left and right arrow keys, and the browser's Back
   // a click during a scene change skips to its end; that click doesn't also pick something up
   canvas.addEventListener("pointerdown", () => { if (mode === "moving" && transition) { transition.skip(); interaction.down = null; } });
   window.addEventListener("keydown", e => {
@@ -675,9 +649,10 @@ async function main() {
       return;
     }
     if (mode !== "rest") return;
-    if (["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && e.target === document.body)) { e.preventDefault(); goTo(current + 1); }
-    if (["ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); goTo(current - 1); }
+    if (e.key === "ArrowRight") goTo(current + 1);
+    if (e.key === "ArrowLeft") goTo(current - 1);
   });
+  $("#skip-ride").addEventListener("click", () => transition?.skip());
   $("#next").addEventListener("click", e => { e.preventDefault(); goTo(current + 1); });
 
   // links to #projects, #some-project-id and so on

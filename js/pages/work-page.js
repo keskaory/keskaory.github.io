@@ -1,7 +1,7 @@
 // work.html: everything I've done on one page, for anyone in a hurry: what it was, what I did,
 // and the best result, each with a link to the longer version.
 // Built entirely from the content files.
-import { startPage, escapeHTML, evidence } from "./common.js";
+import { startPage, escapeHTML, evidence, contactLinks } from "./common.js";
 import { urls, linkOr } from "../lib/content.js";
 import { leftFrom, places } from "../lib/depart.js";
 
@@ -12,11 +12,7 @@ if (ready) {
   const { site, projects, experience } = ready.content;
   const { person, links, work } = site;
   const from = leftFrom();
-  const contact = [
-    linkOr(links.email, "") && `<a href="mailto:${escapeHTML(links.email)}">${escapeHTML(links.email)}</a>`,
-    linkOr(links.linkedin, "") && `<a href="${escapeHTML(links.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>`,
-    linkOr(links.github, "") && `<a href="${escapeHTML(links.github)}" target="_blank" rel="noopener">GitHub</a>`,
-  ].filter(Boolean);
+  const contact = contactLinks(links);
 
   // what and when on the left; what I did, how it came out and where to read more on the right
   const entry = ({ href, title, role, sub, scan, links = [], more, id, proof }) => `<article class="entry" id="${id}">
@@ -33,7 +29,6 @@ if (ready) {
       </div>
     </article>`;
 
-  const resume = linkOr(links.resume, "");
   // the corner link goes back to whichever place they came from; the station if they came straight here
   if (from) {
     const back = document.querySelector(".site-name");
@@ -42,7 +37,7 @@ if (ready) {
   }
   document.getElementById("page").insertAdjacentHTML("beforeend", `
     <p class="looking">${work.education.map(escapeHTML).join("<br>")}</p>
-    ${resume || contact.length ? `<p class="index-actions" id="resume">${[resume && `<a class="primary" href="${escapeHTML(resume)}">Resume (PDF)</a>`, ...contact].filter(Boolean).join("")}</p>` : ""}
+    ${contact ? `<p class="index-actions" id="resume">${contact}</p>` : ""}
     ${(person.bio || []).map(p => `<p>${escapeHTML(p)}</p>`).join("")}
 
     <h2 id="experience">Experience</h2>

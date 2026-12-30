@@ -190,11 +190,13 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
   let waiting = false; // to be let in, once the film has come
   let ride = null; // { mode: "through" | "arrive", t, rig }
   // seconds into the film. Out to the coffee shop, from a standstill; then, for coming home, the same way
-  // back from the bay (`from` metres out) to a stop at the first house. line.py keeps the same pace
-  const RIDE = { through: 5.95, back: 78 / 24, from: 36.1, gather: 2.5, brake: 106 / 24, speed: 18.2 };
+  // back from the houses (`from` metres out) to a stop at the first one. line.py keeps the same pace, but its
+  // way home starts a second earlier, at the bay; that second is skipped. `cut`: when the way out is cut, as the
+  // bay opens up. The film runs on to `through`, in case the next place's pictures aren't in yet
+  const RIDE = { through: 5.95, cut: 3, back: 54 / 24, from: 18, gather: 2.5, brake: 106 / 24, speed: 18.2 };
   // the film has 60 pictures a second and runs at its own speed, so every refresh of the screen gets
   // the next one: at any other speed they're held unevenly, and it stutters. That's RATE times quicker than life
-  const RATE = 1.25, HOME = 319 / 60; // where in the film the way home begins
+  const RATE = 1.25, HOME = 367 / 60; // where in the film the way home begins
   const ease = k => (k = THREE.MathUtils.clamp(k, 0, 1), k * k * (3 - 2 * k));
   const pace = t => ease(t / RIDE.gather) * (1 - 0.94 * ease((t - RIDE.brake) / 1.5));
   function upNow() { if (line) { const on = !!ride?.filmed && line.showing; lineScreen.visible = on; first.visible = !on; line.material.uniforms.k.value = 1; } }
@@ -217,8 +219,8 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
       // you're on your way here: have both films waiting at their first pictures, so the cuts are clean
       prepare() { wind(); if (now.film?.ready) now.film.cue(OPENS); },
       get prepared() { return (!line?.ready || line.showing) && (!now.film?.ready || now.film.showing); },
-      // under way. "through": pulling out, running, then braking into the next stop, nearly
-      // still by the end (the whole journey, compressed); "arrive": running in to this platform
+      // under way. "through": pulling out and running, cut at `rideLength`; left to run it brakes
+      // into the next stop, nearly still by the end; "arrive": running in to this platform
       ride(rig, mode) {
         settle(); show("ride"); const filmed = !!line?.ready && (mode === "through" || line.showing); // decided once: a film that turns up on the way is for the next ride
         ride = { mode, t: 0, at: mode === "arrive" ? RIDE.from : 0, rig, filmed };
@@ -227,7 +229,7 @@ export function buildStation(scene, { site }, { reducedMotion = false } = {}) {
         if (mode === "arrive" && now.film?.ready) now.film.cue(OPENS); // so the doors are up the moment you're on the platform
       },
       // without its film (still on its way), only a moment in your seat
-      get rideLength() { return ride?.filmed ? RIDE.through / RATE : 1.4; },
+      get rideLength() { return ride?.filmed ? RIDE.cut / RATE : 1.4; },
       get homeLength() { return ride?.filmed ? RIDE.back / RATE + 0.1 : 1.2; },
       // arriving: stopped at the platform, the doors opening
       alight(rig) { ride = null; rig.sway = 0; show("rest"); run("open"); if (now.film?.showing) { now.film.material.uniforms.k.value = 1; now.screen.visible = true; } if (!act) wind(); },
